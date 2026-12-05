@@ -387,7 +387,7 @@ private lemma prod_X_eq_monomial {mu : YoungDiagram} (T : SemistandardYoungTable
     rw [Finset.prod_insert hp, Finset.sum_insert hp, ih, X, hm]
 open Finset MvPolynomial in
 private lemma coeff_schurPoly (N : ℕ) (mu : YoungDiagram) (w : ℕ →₀ ℕ) :
-    MvPolynomial.coeff w (schurPoly N mu) =
+    (schurPoly N mu).coeff w =
       (Nat.card { T : BoundedSSYT N mu // ssytWeight T.1 = w } : ℤ) := by
   classical
   let ft : Fintype (BoundedSSYT N mu) := Fintype.ofFinite _
@@ -399,11 +399,11 @@ private lemma coeff_schurPoly (N : ℕ) (mu : YoungDiagram) (w : ℕ →₀ ℕ)
   exact Nat.card_congr (Equiv.subtypeEquivRight fun _ => by
     simp only [mem_filter, mem_univ, true_and, eq_comm])
 private lemma coeff_schurPoly_nonneg (N : ℕ) (mu : YoungDiagram) (w : ℕ →₀ ℕ) :
-    0 ≤ MvPolynomial.coeff w (schurPoly N mu) := by
+    0 ≤ (schurPoly N mu).coeff w := by
   rw [coeff_schurPoly]; exact Int.natCast_nonneg _
 open Finset SemistandardYoungTableau YoungDiagram in
 private lemma coeff_schurPoly_self {N : ℕ} {mu : YoungDiagram} (hN : mu.colLen 0 ≤ N) :
-    MvPolynomial.coeff (diagramWeight mu) (schurPoly N mu) = 1 := by
+    (schurPoly N mu).coeff (diagramWeight mu) = 1 := by
   have hu : ∀ T : SemistandardYoungTableau mu, ssytWeight T = diagramWeight mu →
       T = highestWeight mu := fun T hw => by
     have ha : ∀ k i j, i < k → (i, j) ∈ mu → T i j = i := by
@@ -475,7 +475,7 @@ private lemma expansion_finite_support {n : ℕ} {quot : Fin n → YoungDiagram}
   have ms {N} {g : YoungDiagram} (cg : c g ≠ 0) (hl : g.colLen 0 ≤ N) :
       (c g : MvPolynomial ℕ ℤ) * schurPoly N g ≠ 0 := fun z => (mul_eq_zero.1 z).elim
     (fun h => cg (Int.natCast_eq_zero.1 ((C_eq_zero (R := ℤ)).1 h))) (nz hl)
-  have dg (N) (s : Finset (Fin n)) : ∀ w, coeff w (∏ r ∈ s, schurPoly N (quot r)) ≠ 0 →
+  have dg (N) (s : Finset (Fin n)) : ∀ w : ℕ →₀ ℕ, (∏ r ∈ s, schurPoly N (quot r)).coeff w ≠ 0 →
       w.sum (fun _ e => e) = ∑ r ∈ s, (quot r).cells.card := by
     induction s using Finset.induction_on with
     | empty => intro w h; rw [prod_empty, coeff_one] at h; split_ifs at h with e
@@ -490,11 +490,11 @@ private lemma expansion_finite_support {n : ℕ} {quot : Fin n → YoungDiagram}
         sum_insert hr, ← tw, ssytWeight, ws, ih v (right_ne_zero_of_mul ne)]
   refine (fn le_rfl).subset fun g cg => ms cg ((cl g).trans ?_)
   let N := max M (g.colLen 0); have hl : g.colLen 0 ≤ N := le_max_right _ _
-  have hf := fn (le_max_left M _ : M ≤ N); have hp := congrArg (coeff (diagramWeight g)) (hc N)
-  have cc x : coeff (diagramWeight g) ((c x : MvPolynomial ℕ ℤ) * schurPoly N x) =
-      c x * coeff (diagramWeight g) (schurPoly N x) := coeff_C_mul ..
+  have hf := fn (le_max_left M _ : M ≤ N); have hp := congrArg (·.coeff (diagramWeight g)) (hc N)
+  have cc x : ((c x : MvPolynomial ℕ ℤ) * schurPoly N x).coeff (diagramWeight g) =
+      c x * (schurPoly N x).coeff (diagramWeight g) := coeff_C_mul ..
   rw [finsum_eq_sum _ hf, coeff_sum, sum_congr rfl fun x _ => cc x] at hp
-  have pos : 0 < coeff (diagramWeight g) (∏ r, schurPoly N (quot r)) := hp.symm ▸ lt_of_lt_of_le
+  have pos : 0 < (∏ r, schurPoly N (quot r)).coeff (diagramWeight g) := hp.symm ▸ lt_of_lt_of_le
     (by rw [coeff_schurPoly_self hl, mul_one]; exact Int.natCast_pos.2 (Nat.pos_of_ne_zero cg))
     (single_le_sum (fun x _ => Int.mul_nonneg (Int.natCast_nonneg _) (coeff_schurPoly_nonneg N x _))
       (hf.mem_toFinset.2 (ms cg hl)))
@@ -537,7 +537,7 @@ theorem schur_expansion_unique {n : ℕ} {quot : Fin n → YoungDiagram} {c₁ c
   have hs (c : YoungDiagram → ℕ) (h : ∀ x, c x ≠ 0 → x ∈ S) :
       (∑ᶠ x, (c x : MvPolynomial ℕ ℤ) * schurPoly N x) = ∑ x ∈ S, C (c x : ℤ) * schurPoly N x :=
     finsum_eq_sum_of_support_subset _ fun x hx => h x fun z => hx (by simp [z])
-  have he := congrArg (coeff (diagramWeight g)) ((h₁ N).symm.trans (h₂ N))
+  have he := congrArg (·.coeff (diagramWeight g)) ((h₁ N).symm.trans (h₂ N))
   rw [hs c₁ fun _ h => fu.mem_toFinset.2 (.inl h), hs c₂ fun _ h => fu.mem_toFinset.2 (.inr h),
     coeff_sum, coeff_sum, ← sub_eq_zero, ← sum_sub_distrib, sum_eq_single g (fun x hx ne => by
       rw [coeff_C_mul, coeff_C_mul, ← sub_mul]
@@ -2233,7 +2233,7 @@ private lemma mc2_ribbonTableau_finite {n : ℕ} (hn : 1 ≤ n) (lam gamma : You
 
 private lemma mc2_coeff_ribbonGenPoly {n : ℕ} (hn : 1 ≤ n) {N : ℕ}
     (lam gamma : YoungDiagram) (hN : gamma.colLen 0 ≤ N) :
-    MvPolynomial.coeff (diagramWeight gamma) (ribbonGenPoly N n lam) =
+    (ribbonGenPoly N n lam).coeff (diagramWeight gamma) =
       (Nat.card (RibbonTableau n lam gamma) : ℤ) := by
   classical
   let e := mc2_tabEquivBounded (n := n) (lam := lam) hN
@@ -2289,7 +2289,7 @@ private lemma mc2_kostka_sum {n : ℕ} (hn : 1 ≤ n) {lam : YoungDiagram}
     (hc : IsSchurProductExpansion quot c) (gamma : YoungDiagram) :
     (Nat.card (RibbonTableau n lam gamma) : ℤ) =
       ∑ᶠ nu : YoungDiagram, (c nu : ℤ) *
-        MvPolynomial.coeff (diagramWeight gamma) (schurPoly (gamma.colLen 0) nu) := by
+        (schurPoly (gamma.colLen 0) nu).coeff (diagramWeight gamma) := by
   let N := gamma.colLen 0
   have hf := expansion_finite_support hc
   rw [← mc2_coeff_ribbonGenPoly hn lam gamma (le_refl N),
@@ -2660,8 +2660,8 @@ theorem yamanouchi_single_row_eq (mode : ReadingMode) {n : ℕ} (hn : 1 ≤ n)
         hcond (hsw.1 ⟨T.1 0, h0, hl⟩).2⟩
   · have hc1 : (rectDiagram 1 k).colLen 0 ≤ 1 := by rw [colLen_rectDiagram]; split_ifs <;> omega
     have hks := mc2_kostka_sum hn hcore hq hc (rectDiagram 1 k)
-    have hko : ∀ nu : YoungDiagram, MvPolynomial.coeff (diagramWeight (rectDiagram 1 k))
-        (schurPoly ((rectDiagram 1 k).colLen 0) nu) =
+    have hko : ∀ nu : YoungDiagram, (schurPoly ((rectDiagram 1 k).colLen 0) nu).coeff
+        (diagramWeight (rectDiagram 1 k)) =
         if nu = rectDiagram 1 k then 1 else 0 := fun nu => by
       split_ifs with hnu
       · exact hnu ▸ coeff_schurPoly_self le_rfl
@@ -2690,7 +2690,7 @@ theorem yamanouchi_single_row_eq (mode : ReadingMode) {n : ℕ} (hn : 1 ≤ n)
 
 open scoped Classical in
 private lemma mc2_kostka_submax {k : ℕ} (hk : 2 ≤ k) (nu : YoungDiagram) :
-    MvPolynomial.coeff (diagramWeight (twoRowDiagram (k - 1) 1)) (schurPoly 2 nu) =
+    (schurPoly 2 nu).coeff (diagramWeight (twoRowDiagram (k - 1) 1)) =
       if nu = twoRowDiagram (k - 1) 1 ∨ nu = rectDiagram 1 k then 1 else 0 := by
   let gam := twoRowDiagram (k - 1) 1
   have h1 : 1 ≤ k - 1 := by omega
@@ -4382,7 +4382,7 @@ theorem yamanouchi_le_three_ribbons_eq (mode : ReadingMode) {n : ℕ} (hn : 1 �
         not_le.1 fun h => Finsupp.mem_support_iff.1 ha
           ((diagramWeight_apply gamma a).trans (colLen_zero_le_iff.1 le_rfl a h))) _ fun _ _ => rfl]
       simp_rw [diagramWeight_apply]; exact (cells_card_eq_sum_rowLen gamma le_rfl).symm
-    have hcz : MvPolynomial.coeff (diagramWeight gamma) (∏ r, schurPoly N (quot r)) = 0 := by
+    have hcz : (∏ r, schurPoly N (quot r)).coeff (diagramWeight gamma) = 0 := by
       rw [mc2_schur_prod_sum N quot, MvPolynomial.coeff_sum]
       refine Finset.sum_eq_zero fun F _ => ?_
       rw [MvPolynomial.coeff_monomial, if_neg fun he => ?_]
@@ -4402,7 +4402,7 @@ theorem yamanouchi_le_three_ribbons_eq (mode : ReadingMode) {n : ℕ} (hn : 1 �
       rw [← Finset.add_sum_erase _ _ (hf.mem_toFinset.2 hne),
         coeff_schurPoly_self le_rfl, mul_one] at hks
       have hnn : (0 : ℤ) ≤ ∑ nu ∈ hf.toFinset.erase gamma,
-          (c nu : ℤ) * MvPolynomial.coeff (diagramWeight gamma) (schurPoly (gamma.colLen 0) nu) :=
+          (c nu : ℤ) * (schurPoly (gamma.colLen 0) nu).coeff (diagramWeight gamma) :=
         Finset.sum_nonneg fun nu _ =>
           Int.mul_nonneg (Int.natCast_nonneg (c nu)) (coeff_schurPoly_nonneg (gamma.colLen 0) nu _)
       omega
