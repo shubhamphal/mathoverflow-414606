@@ -1,0 +1,219 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Yamanouchi Ribbon Tableaux, Abacus Head-Tail Separation, and Schur-Product Multiplicities (MathOverflow 414606)"
+  description: >-
+    Unconditional Lean 4 negative resolution of MathOverflow question 414606
+    ("Yamanouchi ribbon tableaux?", posed on January 25, 2022 by eti902) across
+    all five canonical reading orders on semistandard n-ribbon tableaux
+    (column-tail, column-head, row-head, row-tail, and content-diagonal),
+    paired with the sharp positive classification, accompanied by the AMS LaTeX
+    paper in paper/mathoverflow_414606.tex. We formalize Nakayama's abacus
+    empty-core and n-quotient bijection, canonical uniqueness of horizontal
+    n-ribbon strips, and the Stanton-White Schur-product factorization from
+    first principles over Mathlib, prove that all five reading orders match the
+    iterated Littlewood-Richardson multiplicity c_{lambda^(0), ...,
+    lambda^(n-1)}^gamma whenever at most one quotient runner is nonempty,
+    gamma in {(k), (k - 1, 1), (1^k)}, |lambda| <= 3n, or at most two runners
+    are nonempty and single-row, and establish via abacus head-tail separation:
+    (1) sharp minimal-weight |lambda| = 4n counterexamples for every n >= 3 and
+    every reading order (starting at n = 3, lambda = (4, 4, 4), gamma = (2, 2)
+    with column-tail count 0 versus multiplicity 1); (2) n = 2 domino failure
+    of the row-head, row-tail, and diagonal readings on (4, 4, 4) at (3, 3),
+    showing those three rules hold universally iff n = 1; (3) unbounded
+    complete extinction c = m versus (0, 0, 0, m, floor(m(m + 7)/6)) on
+    ((m + 1)n - 2, mn + 1, mn + 1) at (2m, m + 1) for all n >= 3, m >= 1; and
+    (4) simultaneous five-mode failure on the single three-row rectangle
+    (mn, mn, mn) at (2m - 1, m + 1) for all n >= 3, m >= 2, with c = m - 1
+    versus counts (0, 0, 0, m, floor(m(m + 7)/6) - 1) among C(m + 3, 2) - 3
+    semistandard n-ribbon tableaux.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+  license: "Apache-2.0"
+  homepage: "https://github.com/shubhamphal/mathoverflow-414606"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05A17", "05E05", "05E10"]
+
+sources:
+  - title: "Yamanouchi Ribbon Tableaux, Abacus Head-Tail Separation, and Schur-Product Multiplicities"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_414606.tex"
+    relationship: "other"
+    note: "Original negative resolution of MathOverflow 414606 across all five canonical ribbon reading orders (column-tail, column-head, row-head, row-tail, content-diagonal), including sharp minimal weight 4n for all n >= 3, n = 2 domino row/diagonal failure, unbounded column/diagonal extinction and quadratic row-tail growth, and simultaneous five-mode failure on three-row rectangles (mn, mn, mn), paired with the complete Nakayama abacus, Stanton-White Schur-product, and five-regime universal positive theorems, formalized in Lean 4 with companion AMS LaTeX paper (paper/mathoverflow_414606.tex, paper/mathoverflow_414606.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Yamanouchi ribbon tableaux?"
+    contributors:
+      - name: "eti902"
+        role: "problem-proposer"
+    id: "https://mathoverflow.net/questions/414606"
+    type: "web post"
+    location: "https://mathoverflow.net/questions/414606"
+    relationship: "background"
+    note: "MathOverflow question 414606 (posed January 25, 2022 by eti902, with comments by Per Alexandersson), asking whether for every n >= 1 and every empty-n-core partition lambda with n-quotient (lambda^(1), ..., lambda^(n)), the Schur-product coefficient of s_gamma in s_{lambda^(1)} ... s_{lambda^(n)} equals the number of Yamanouchi n-ribbon tableaux of shape lambda and content gamma, extending the n = 2 domino theorem of Carre and Leclerc (1995)."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "Splitting the square of a Schur function into its symmetric and antisymmetric parts"
+    authors:
+      - "C. Carre"
+      - "B. Leclerc"
+    type: "paper"
+    location: "Journal of Algebraic Combinatorics 4 (1995), no. 3, 201-231 (doi:10.1023/A:1022475927626)"
+    relationship: "background"
+    note: "Establishes the n = 2 Yamanouchi domino-tableau rule for Littlewood-Richardson coefficients, alongside Lascoux-Leclerc-Thibon (1997, Section 7, doi:10.1063/1.531807), Leclerc-Thibon (2000, doi:10.2969/aspm/02810155), van Leeuwen (2005, doi:10.37236/1907), and Maas-Gariepy-Tetreault (2022, arXiv:2209.14942)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "A Schensted algorithm for rim hook tableaux"
+    authors:
+      - "D. W. Stanton"
+      - "D. E. White"
+    type: "paper"
+    location: "Journal of Combinatorial Theory, Series A 40 (1985), no. 2, 211-247 (doi:10.1016/0097-3165(85)90088-3)"
+    relationship: "background"
+    note: "Classical rim-hook correspondence and Schur-product generating-function identity alongside Nakayama (1940, doi:10.4099/jjm1924.17.0_165), proved from first principles in Mathoverflow414606.lean."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing algebraic-combinatorial proof construction, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 6 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 414606; formalized from first principles over Mathlib without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents established the abacus head-tail separation mechanism, the five-mode sharp minimal-weight, unbounded-extinction, and simultaneous rectangular counterexamples, and the five positive theorems, wrote Mathoverflow414606.lean, and prepared paper/mathoverflow_414606.tex."
+
+fidelity:
+  divergences: >-
+    None. Edge-connected 2x2-free n-ribbons, ribbon heads and tails in English
+    matrix coordinates, horizontal n-ribbon strips, semistandard n-ribbon
+    tableaux of shape lambda and partition content gamma, all five reading
+    orders (including the canonical Carre-Leclerc and Lascoux-Leclerc-Thibon
+    column-tail reading), suffix Yamanouchi words, padded Nakayama abacus
+    empty-n-core and n-quotient predicates, and multivariate Schur polynomials
+    over Mathlib YoungDiagram, SemistandardYoungTableau, MvPolynomial, and
+    Nat.card are formalized directly with zero unformalized hypotheses.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and official comparator across all 20 exported theorems (zero sorry, zero decide tactic or native_decide, zero set_option or maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), independent enumeration of all finite ribbon-tableau tables and parametric formulas, verbatim fidelity audit against MathOverflow 414606, and 49/49 declaration-level alignment check against paper/mathoverflow_414606.tex."
+
+alignment:
+  namespace: "Mathoverflow414606"
+  statements:
+    - source: "Theorem 1.1(1) & Proposition 2.1 (paper/mathoverflow_414606.tex); uniqueness of Schur-polynomial expansions"
+      lean: "Mathoverflow414606.schur_expansion_unique"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves that finitely supported integer coefficients in a Schur-polynomial expansion across all variable counts N are uniquely determined."
+    - source: "Theorem 1.1(2) & Proposition 2.2 (paper/mathoverflow_414606.tex); Nakayama abacus empty-core characterization"
+      lean: "Mathoverflow414606.nakayama_abacus_core_quotient"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Characterizes empty n-core via equinumerous padded abacus runners of cardinality L(lambda)/n and proves the quotient weight identity |lambda| = n sum_r |lambda^(r)|."
+    - source: "Theorem 1.1(2) & Proposition 2.2 (paper/mathoverflow_414606.tex); empty-core n-quotient bijection"
+      lean: "Mathoverflow414606.empty_core_quotient_bijection"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Establishes the bijection between empty-n-core Young diagrams and n-tuples of Young diagrams via the n-quotient."
+    - source: "Theorem 1.1(3) & Theorem 2.3(1) (paper/mathoverflow_414606.tex); uniqueness and top-boundary property of horizontal n-ribbon strips"
+      lean: "Mathoverflow414606.horiz_ribbon_strip_unique_and_top_boundary"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves that any horizontal n-ribbon strip tiling of lambda/mu is unique and places every ribbon head on the top boundary of lambda/mu."
+    - source: "Theorem 1.1(3) & Theorem 2.3(2) (paper/mathoverflow_414606.tex); Stanton-White horizontal n-ribbon strip criterion"
+      lean: "Mathoverflow414606.stanton_white_horiz_strip_iff"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Characterizes existence of a length-k horizontal n-ribbon strip from mu to lambda via runner-wise ordinary horizontal strips of total size k."
+    - source: "Theorem 1.1(4) & Theorem 2.3(3) (paper/mathoverflow_414606.tex); Stanton-White Schur-product factorization"
+      lean: "Mathoverflow414606.stanton_white_schur_product"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves that the N-variable ribbon-tableau generating polynomial of an empty-n-core shape lambda equals the product of Schur polynomials of its n-quotient."
+    - source: "Theorem 1.2(1) & Proposition 3.1(1) (paper/mathoverflow_414606.tex); universal Yamanouchi rule for a single active runner"
+      lean: "Mathoverflow414606.yamanouchi_length_one_eq"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves Y_n^M(lambda, gamma) = c_{lambda^*}^gamma across all five reading modes whenever at most one quotient runner is nonempty (including all n = 1)."
+    - source: "Theorem 1.2(2) & Proposition 3.1(2) (paper/mathoverflow_414606.tex); universal Yamanouchi rule for single-row content (k)"
+      lean: "Mathoverflow414606.yamanouchi_single_row_eq"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves Y_n^M(lambda, (k)) = c_{lambda^*}^{(k)} in {0, 1} across all five reading modes for every n >= 1 and k >= 0."
+    - source: "Theorem 1.2(3) & Proposition 3.1(3) (paper/mathoverflow_414606.tex); universal Yamanouchi rule for submaximal hook content (k - 1, 1)"
+      lean: "Mathoverflow414606.yamanouchi_submax_hook_eq"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves Y_n^M(lambda, (k - 1, 1)) = c_{lambda^*}^{(k - 1, 1)} across all five reading modes for every n >= 1 and k >= 2."
+    - source: "Theorem 1.2(4) & Proposition 3.1(4) (paper/mathoverflow_414606.tex); universal Yamanouchi rule for single-column content (1^k)"
+      lean: "Mathoverflow414606.yamanouchi_single_col_eq"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves Y_n^M(lambda, (1^k)) = c_{lambda^*}^{(1^k)} in {0, 1} across all five reading modes for every n >= 1 and k >= 0."
+    - source: "Theorem 1.2(5) & Corollary 3.2 (paper/mathoverflow_414606.tex); universal Yamanouchi rule for weight |lambda| <= 3n"
+      lean: "Mathoverflow414606.yamanouchi_le_three_ribbons_eq"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves Y_n^M(lambda, gamma) = c_{lambda^*}^gamma across all five reading modes whenever |lambda| <= 3n."
+    - source: "Theorem 1.2(5) & Theorem 3.3 (paper/mathoverflow_414606.tex); universal Yamanouchi rule for two single-row runners"
+      lean: "Mathoverflow414606.yamanouchi_two_one_row_runners_eq"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves Y_n^M(lambda, gamma) = c_{(a), (b)}^gamma across all five reading modes whenever at most two quotient runners are nonempty and each is a single row."
+    - source: "Theorem 1.3(1) & Proposition 5.1 (paper/mathoverflow_414606.tex); n = 2 domino failure for row and diagonal readings"
+      lean: "Mathoverflow414606.domino_row_and_diag_counterexample"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves that at n = 2, lambda = (4, 4, 4), gamma = (3, 3), c = 0 and the column counts are 0 whereas rowHead, rowTail, and diag each give 1."
+    - source: "Theorem 1.4(1) (paper/mathoverflow_414606.tex); unbounded column/diagonal extinction and quadratic row-tail explosion"
+      lean: "Mathoverflow414606.unbounded_col_extinction_all_ge_three"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves that for all n >= 3 and m >= 1, lambda_{n, m} = ((m + 1)n - 2, mn + 1, mn + 1) at (2m, m + 1) has c = m and five-mode counts (0, 0, 0, m, floor(m(m + 7)/6))."
+    - source: "Theorem 1.3(2) (paper/mathoverflow_414606.tex); minimal weight-4n column and diagonal counterexample"
+      lean: "Mathoverflow414606.minimal_col_counterexample_all_ge_three"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves that for all n >= 3, lambda_n = (2n - 2, n + 1, n + 1) of weight 4n at (2, 2) has c = 1 and five-mode counts (0, 0, 0, 1, 1) among 4 tableaux."
+    - source: "Theorem 1.3(2) & Proposition 5.2 (paper/mathoverflow_414606.tex); minimal weight-4n conjugate row and diagonal counterexample"
+      lean: "Mathoverflow414606.minimal_row_counterexample_all_ge_three"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves that for all n >= 3, the conjugate lambda_n' of weight 4n at (2, 2) has c = 1 and five-mode counts (1, 1, 2, 2, 2) among 2 tableaux."
+    - source: "Theorem 1.3(1) (paper/mathoverflow_414606.tex); row-head, row-tail, and diagonal rules hold universally iff n = 1"
+      lean: "Mathoverflow414606.row_and_diag_universal_iff_eq_one"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves that for M in {rowHead, rowTail, diag} and n >= 1, UniversalYamanouchiRule M n holds if and only if n = 1."
+    - source: "Theorem 1.3(3) (paper/mathoverflow_414606.tex); sharp minimal failure weight 4n across all five reading orders"
+      lean: "Mathoverflow414606.sharp_minimal_failure_weight_all_modes"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves that for every n >= 3 and every reading mode M, the Yamanouchi rule holds for all |lambda| < 4n and fails at |lambda| = 4n."
+    - source: "Theorem 1.4(2) (paper/mathoverflow_414606.tex); simultaneous five-mode failure on three-row rectangles (mn, mn, mn)"
+      lean: "Mathoverflow414606.rectangle_simultaneous_failure_and_overcount"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Proves that for all n >= 3 and m >= 2, (mn, mn, mn) at (2m - 1, m + 1) has c = m - 1 versus five-mode counts (0, 0, 0, m, floor(m(m + 7)/6) - 1) among C(m + 3, 2) - 3 tableaux."
+    - source: "Theorem 1.3(3) (paper/mathoverflow_414606.tex); negative resolution of MathOverflow question 414606"
+      lean: "Mathoverflow414606.mathoverflow_414606_disproof"
+      module: "Mathoverflow414606"
+      status: "proved"
+      note: "Refutes the universal Yamanouchi n-ribbon tableau conjecture of MathOverflow 414606."

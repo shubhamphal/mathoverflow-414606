@@ -1,0 +1,32 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow414606.schur_expansion_unique",
+    "Mathoverflow414606.nakayama_abacus_core_quotient",
+    "Mathoverflow414606.empty_core_quotient_bijection",
+    "Mathoverflow414606.horiz_ribbon_strip_unique_and_top_boundary",
+    "Mathoverflow414606.stanton_white_horiz_strip_iff",
+    "Mathoverflow414606.stanton_white_schur_product",
+    "Mathoverflow414606.yamanouchi_length_one_eq",
+    "Mathoverflow414606.yamanouchi_single_row_eq",
+    "Mathoverflow414606.yamanouchi_submax_hook_eq",
+    "Mathoverflow414606.yamanouchi_single_col_eq",
+    "Mathoverflow414606.yamanouchi_le_three_ribbons_eq",
+    "Mathoverflow414606.yamanouchi_two_one_row_runners_eq",
+    "Mathoverflow414606.domino_row_and_diag_counterexample",
+    "Mathoverflow414606.unbounded_col_extinction_all_ge_three",
+    "Mathoverflow414606.minimal_col_counterexample_all_ge_three",
+    "Mathoverflow414606.minimal_row_counterexample_all_ge_three",
+    "Mathoverflow414606.row_and_diag_universal_iff_eq_one",
+    "Mathoverflow414606.sharp_minimal_failure_weight_all_modes",
+    "Mathoverflow414606.rectangle_simultaneous_failure_and_overcount",
+    "Mathoverflow414606.mathoverflow_414606_disproof"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

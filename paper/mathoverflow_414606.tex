@@ -1,0 +1,828 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs,longtable}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarks=false,pdfauthor={Shubham Milind Phal and Gemini (Google DeepMind)},pdftitle={Yamanouchi Ribbon Tableaux, Abacus Head-Tail Separation, and Schur-Product Multiplicities}]{hyperref}
+
+\allowdisplaybreaks
+\raggedbottom
+\setlength{\emergencystretch}{1.5em}
+\setlength{\LTcapwidth}{\textwidth}
+
+\numberwithin{equation}{section}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\begin{document}
+
+\title[Yamanouchi Ribbon Tableaux and Schur-Product Multiplicities]{Yamanouchi Ribbon Tableaux, Abacus Head--Tail Separation, and Schur-Product Multiplicities}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 05E05, 05E10; Secondary 05A17.}
+\keywords{Ribbon tableaux, domino tableaux, Yamanouchi words, Littlewood--Richardson coefficients, Stanton--White correspondence, Nakayama abacus, LLT polynomials, Schur functions.}
+
+\begin{abstract}
+Given an integer $n \ge 1$ and a partition $\lambda$ with empty $n$-core and $n$-quotient $(\lambda^{(0)}, \dots, \lambda^{(n-1)})$, the classical Stanton--White bijection implies that the generating function of semistandard $n$-ribbon tableaux of shape $\lambda$ equals the Schur product $s_{\lambda^{(0)}} \dots s_{\lambda^{(n-1)}}$. By the Littlewood--Richardson rule, this product expands as $\sum_{\gamma} c_{\lambda^{(0)}, \dots, \lambda^{(n-1)}}^{\gamma} s_{\gamma}$, and for $n = 2$ a theorem of Carre and Leclerc identifies the multiplicity $c_{\lambda^{(0)}, \lambda^{(1)}}^{\gamma}$ with the number of Yamanouchi domino tableaux of shape $\lambda$ and partition content $\gamma$ under the column reading word. On January 25, 2022, eti902 asked (MathOverflow Question~414606) whether this Yamanouchi ribbon-tableau rule extends to all $n \ge 1$. We resolve this question negatively, not only for the Carre--Leclerc column-tail reading but uniformly across all five natural reading orders on semistandard $n$-ribbon tableaux (column-tail, column-head, row-head, row-tail, and content-diagonal). On the positive side, we formalize the Nakayama abacus and Stanton--White product theory and prove that all five reading orders compute $c_{\lambda^{(0)}, \dots, \lambda^{(n-1)}}^{\gamma}$ whenever at least one of five sharp hypotheses holds: $\lambda$ has at most one nonempty quotient component; $\gamma \in \{(k), (k - 1, 1), (1^k)\}$; $|\lambda| \le 3n$; or $\lambda$ has at most two nonempty quotient components, each a single row. On the negative side, via an exact abacus head--tail separation formula for horizontal $n$-ribbon strips between single-row-quotient shapes, we prove four sharp failure theorems: (i) for every $n \ge 3$ and every reading order, the rule fails already at the minimal possible weight $|\lambda| = 4n$, on $\lambda_n = (2n - 2, n + 1, n + 1)$ and its conjugate $\lambda_n'$ at $\gamma = (2, 2)$ (where $c = 1$, whereas column and diagonal counts drop to $0$ on $\lambda_n$ while row and diagonal counts jump to $2$ on $\lambda_n'$); (ii) for $n = 2$, the row-head, row-tail, and diagonal readings already fail at $\lambda = (4, 4, 4)$ and $\gamma = (3, 3)$, so those three readings hold universally if and only if $n = 1$; (iii) for all $n \ge 3$ and $m \ge 1$, the two-parameter family $\lambda_{n, m} = ((m + 1)n - 2, m n + 1, m n + 1)$ at $\gamma = (2m, m + 1)$ exhibits unbounded complete extinction ($c = m \to \infty$ while the column-tail, column-head, and diagonal Yamanouchi counts vanish identically, the row-head count equals $m$, and the row-tail count grows quadratically as $\lfloor m(m + 7)/6 \rfloor$); and (iv) for all $n \ge 3$ and $m \ge 2$, the single three-row rectangle $\mu_{n, m} = (m n, m n, m n)$ at $\gamma = (2m - 1, m + 1)$ refutes all five reading orders simultaneously, with $c = m - 1$ versus counts $(0, 0, 0, m, \lfloor m(m + 7)/6 \rfloor - 1)$ among $\binom{m + 3}{2} - 3$ semistandard $n$-ribbon tableaux. Every definition, lemma, and theorem is mechanically verified in Lean 4 without unproved assumptions.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{Background and Problem Statement}
+
+Fix an integer $n \ge 1$. In English matrix coordinates $(i, j) \in \mathbb{N}^2$ (row $i \ge 0$ increasing downward, column $j \ge 0$ increasing rightward), identify a partition $\lambda = (\lambda_0 \ge \lambda_1 \ge \dots \ge 0)$ with its Young diagram $D(\lambda) = \{(i, j) \in \mathbb{N}^2 : j < \lambda_i\}$. An \emph{$n$-ribbon} (or \emph{rim $n$-hook}, or \emph{border strip of size $n$}) is an edge-connected subset $R \subset \mathbb{N}^2$ of cardinality $n$ containing no $2 \times 2$ square $\{(i, j), (i + 1, j), (i, j + 1), (i + 1, j + 1)\}$. Every $n$-ribbon possesses a unique northeast-most cell $h(R) = (i_h, j_h)$, its \emph{head}, satisfying $i_h \le i$ and $j \le j_h$ for all $(i, j) \in R$, and a unique southwest-most cell $t(R) = (i_t, j_t)$, its \emph{tail}, satisfying $i \le i_t$ and $j_t \le j$ for all $(i, j) \in R$.
+
+Following Carre and Leclerc~\cite{ref1} and Lascoux, Leclerc, and Thibon~\cite{ref6}, a skew shape $\lambda / \mu$ with $\mu \subseteq \lambda$ is tiled by a \emph{horizontal $n$-ribbon strip} $(R_0, \dots, R_{k-1})$ if there is a chain of partitions $\mu = \nu_0 \subseteq \nu_1 \subseteq \dots \subseteq \nu_k = \lambda$ such that each $R_s = D(\nu_{s+1}) \setminus D(\nu_s)$ is an $n$-ribbon and the successive heads $h(R_s) = (i_s, j_s)$ advance weakly upward and strictly rightward:
+\[
+i_{s_2} \le i_{s_1} \quad \text{and} \quad j_{s_1} < j_{s_2} \qquad (0 \le s_1 < s_2 < k).
+\]
+
+Equivalently, each $R_s$ has its head on the \emph{top boundary} of $\lambda / \mu$ (meaning $(i_s - 1, j_s) \notin D(\lambda) \setminus D(\mu)$), and as proved in Theorem~2.3 below, the tiling $(R_0, \dots, R_{k-1})$ is uniquely determined by the pair $(\mu, \lambda)$ whenever it exists. A \emph{semistandard $n$-ribbon tableau} of shape $\lambda$ and partition content $\gamma = (\gamma_0 \ge \gamma_1 \ge \dots \ge 0)$ is a chain of partitions $\varnothing = \sigma^{(0)} \subseteq \sigma^{(1)} \subseteq \dots \subseteq \sigma^{(d)} = \lambda$ in which each skew layer $\sigma^{(a+1)} / \sigma^{(a)}$ is equipped with a horizontal $n$-ribbon strip of length $\gamma_a$ (representing the ribbons labeled $a$ in $0$-indexed notation, or $a + 1$ in classical $1$-indexed notation). We write $\mathrm{SSRT}_n(\lambda, \gamma)$ for the finite set of semistandard $n$-ribbon tableaux of shape $\lambda$ and content $\gamma$.
+
+By Nakayama's abacus theory~\cite{ref4,ref10}, a partition $\lambda$ admits a reduction to $\varnothing$ by successive $n$-ribbon removals---that is, $\lambda$ has \emph{empty $n$-core}---if and only if its padded first-column $\beta$-set has equal numbers of beads on all $n$ residue runners modulo $n$. Decoding the bead positions on runner $r \in \{0, \dots, n - 1\}$ yields an $n$-tuple of partitions $\lambda^{\star} = (\lambda^{(0)}, \dots, \lambda^{(n-1)})$ with $\sum_{r=0}^{n-1} |\lambda^{(r)}| = |\lambda| / n$, the \emph{$n$-quotient} of $\lambda$. The Stanton--White correspondence~\cite{ref13} establishes a weight-preserving bijection between semistandard $n$-ribbon tableaux of empty-$n$-core shape $\lambda$ and $n$-tuples $(T^{(0)}, \dots, T^{(n-1)})$ of ordinary semistandard Young tableaux of shapes $(\lambda^{(0)}, \dots, \lambda^{(n-1)})$. Consequently, the ribbon-tableau generating function at $q = 1$ (the $q = 1$ specialization of the LLT polynomial $G_{\lambda}(x; q)$ of~\cite{ref6}) factors as the product of Schur functions
+\[
+\sum_{T} x^{\mathrm{wt}(T)} = \prod_{r=0}^{n-1} s_{\lambda^{(r)}}(x) = \sum_{\gamma} c_{\lambda^{(0)}, \dots, \lambda^{(n-1)}}^{\gamma} s_{\gamma}(x),
+\]
+where $c_{\lambda^{(0)}, \dots, \lambda^{(n-1)}}^{\gamma} \in \mathbb{N}$ denotes the iterated Littlewood--Richardson coefficient~\cite{ref3,ref8,ref12} of $s_{\gamma}$ in the product $\prod_{r=0}^{n-1} s_{\lambda^{(r)}}$.
+
+A word $w = w_0 \dots w_{k-1}$ in the alphabet $\{0, 1, 2, \dots\}$ is a \emph{Yamanouchi word} (or \emph{reverse lattice word}) if every suffix $s = w_j \dots w_{k-1}$ ($0 \le j \le k$) contains at least as many occurrences of $a$ as of $a + 1$ for every $a \ge 0$. (In the $1$-indexed alphabet $\{1, 2, 3, \dots\}$, every suffix has at least as many $1$'s as $2$'s, at least as many $2$'s as $3$'s, and so forth.) For $n = 1$, reading an ordinary semistandard Young tableau of shape $\lambda$ and content $\gamma$ column by column from left to right and bottom to top (or row by row from bottom to top and left to right) yields a Yamanouchi word only when $\lambda = \gamma$, in which case only the superstandard filling survives, matching $c_{\lambda}^{\gamma} = \delta_{\lambda, \gamma}$. For $n = 2$ (domino tableaux), Carre and Leclerc~\cite{ref1} defined the \emph{column reading word} of a semistandard domino tableau $T$ by scanning columns from left to right and from bottom to top in English coordinates (top to bottom in French coordinates), recording the label of each domino the \emph{first} time it is encountered---that is, at its tail cell $t(R)$---and proved the identity
+\[
+c_{\lambda^{(0)}, \lambda^{(1)}}^{\gamma} = \bigl|\{T \in \mathrm{SSRT}_2(\lambda, \gamma) : \mathrm{col}(T) \text{ is Yamanouchi}\}\bigr|
+\]
+for every empty-$2$-core partition $\lambda$ and every partition $\gamma$; the corresponding $q$-analogue weighting each Yamanouchi domino tableau by its spin gives a positive polynomial expansion of $G_{\lambda}(x; q)$ into Schur functions~\cite{ref1,ref6,ref7,ref14}.
+
+In~\cite[Section~7]{ref6}, Lascoux, Leclerc, and Thibon extended the column-tail reading word verbatim from dominoes to general $n$-ribbon tableaux in order to relate $G_{\lambda}(x; q)$ to crystal graphs of Fock-space representations of $U_q(\widehat{\mathfrak{sl}}_n)$. On January 25, 2022, eti902 posed MathOverflow Question~414606~\cite{ref2} (with heuristic discussion in comments by Per Alexandersson), asking whether for every $n \ge 1$, every partition $\lambda$ with empty $n$-core and $n$-quotient $(\lambda^{(0)}, \dots, \lambda^{(n-1)})$, and every partition $\gamma$, the multiplicity $c_{\lambda^{(0)}, \dots, \lambda^{(n-1)}}^{\gamma}$ equals the number of Yamanouchi semistandard $n$-ribbon tableaux of shape $\lambda$ and content $\gamma$.
+
+\subsection{Related Literature and the Five Reading Orders}
+
+Ribbon tableaux and their Schur expansions have been studied extensively from algebraic, crystal-theoretic, and bijective perspectives: Stanton and White~\cite{ref13} constructed the rim-hook Schensted algorithm; Carre and Leclerc~\cite{ref1} established the Yamanouchi domino Littlewood--Richardson rule and its spin-preserving correspondence; Lascoux, Leclerc, and Thibon~\cite{ref6} introduced the $q$-generating functions $G_{\lambda}(x; q)$ (LLT polynomials) and defined the general column reading word in~\cite[Section~7]{ref6}; Leclerc and Thibon~\cite{ref7} related LLT coefficients for $n \ge 3$ to parabolic Kazhdan--Lusztig polynomials, proving Schur positivity non-bijectively while noting the breakdown of naive crystal-preserving extensions of the domino rule beyond $n = 2$; van Leeuwen~\cite{ref14} gave a spin-preserving Knuth correspondence for $n = 2$ domino tableaux and analyzed obstacles for $n \ge 3$; and Lam~\cite{ref5} developed the bosonic-fermionic Heisenberg algebra calculus on ribbon functions and Fock space. Independently, in their study of $3$-plethysms of homogeneous and elementary symmetric functions, Maas-Gariepy and Tetreault~\cite[Section~5, pp. 11--12]{ref9} introduced a head-row Yamanouchi reading for $3$-ribbon tableaux in~\cite[Section~5.1]{ref9}, and in~\cite[Section~5.2, Proposition~5.1, Remark~5.2, Proposition~5.3, and Remark~5.4]{ref9} restricted attention to a special five-block paving subfamily on the three-row rectangle $(3m, 3m, 3m)$ whose count agrees with the Kostka--Littlewood--Richardson multiplicity $c_{(m), (m), (m)}^{\gamma}$, observing in~\cite[Remark~5.2]{ref9} that other pavings and fillings of $(3m, 3m, 3m)$ may also yield Yamanouchi words without determining whether unrestricted Yamanouchi $n$-ribbon tableaux over-count or under-count $c_{\lambda^{(0)}, \dots, \lambda^{(n-1)}}^{\gamma}$, or analyzing the Carre--Leclerc column reading and general shapes or ribbon sizes.
+
+Because the geometry of an $n$-ribbon separates its head $h(R) = (i_h, j_h)$ from its tail $t(R) = (i_t, j_t)$ by $n - 1$ steps along the rim (so $j_h - i_h = j_t - i_t + n - 1$), there are five canonical strict reading orders $\prec_{\mathsf{M}}$ on the ribbons of a semistandard $n$-ribbon tableau $T$, all compatible with the right-to-left suffix Yamanouchi condition and all collapsing to the standard column, row, and diagonal readings of ordinary Young tableaux when $n = 1$:
+\begin{enumerate}
+\item \emph{Column-tail reading} ($\mathsf{M} = \mathsf{colTail}$, Carre--Leclerc~\cite{ref1} and Lascoux--Leclerc--Thibon~\cite[Section~7]{ref6}): $R_1 \prec_{\mathsf{colTail}} R_2$ if $j_{t, 1} < j_{t, 2}$, or $j_{t, 1} = j_{t, 2}$ and $i_{t, 2} < i_{t, 1}$ (columns scanned left to right, bottom to top in English coordinates, recording each ribbon at its tail).
+\item \emph{Column-head reading} ($\mathsf{M} = \mathsf{colHead}$): $R_1 \prec_{\mathsf{colHead}} R_2$ if $j_{h, 1} < j_{h, 2}$, or $j_{h, 1} = j_{h, 2}$ and $i_{h, 2} < i_{h, 1}$ (columns scanned left to right, bottom to top, recording each ribbon at its head).
+\item \emph{Row-head reading} ($\mathsf{M} = \mathsf{rowHead}$, cf.~\cite[Section~5.1]{ref9}): $R_1 \prec_{\mathsf{rowHead}} R_2$ if $i_{h, 2} < i_{h, 1}$, or $i_{h, 1} = i_{h, 2}$ and $j_{h, 1} < j_{h, 2}$ (rows scanned bottom to top, left to right in English coordinates, recording each ribbon at its head; equivalently, reading the reverse word top to bottom, right to left for prefix lattice words).
+\item \emph{Row-tail reading} ($\mathsf{M} = \mathsf{rowTail}$): $R_1 \prec_{\mathsf{rowTail}} R_2$ if $i_{t, 2} < i_{t, 1}$, or $i_{t, 1} = i_{t, 2}$ and $j_{t, 1} < j_{t, 2}$ (rows scanned bottom to top, left to right, recording each ribbon at its tail).
+\item \emph{Content-diagonal reading} ($\mathsf{M} = \mathsf{diag}$): $R_1 \prec_{\mathsf{diag}} R_2$ if $j_{h, 1} - i_{h, 1} < j_{h, 2} - i_{h, 2}$, or $j_{h, 1} - i_{h, 1} = j_{h, 2} - i_{h, 2}$ and $i_{h, 2} < i_{h, 1}$ (diagonals scanned in order of strictly increasing content $c - r$ from southwest to northeast in English coordinates, tie-broken from bottom to top). Since $j_h - i_h = (j_t - i_t) + (n - 1)$ and $i_t - i_h = n - 1 - (j_h - j_t)$ along every $n$-ribbon, two disjoint $n$-ribbons with the same head content also have the same tail content and lie in the same vertical order ($i_{h, 2} < i_{h, 1}$ if and only if $i_{t, 2} < i_{t, 1}$), so head-diagonal and tail-diagonal readings are identical.
+\end{enumerate}
+
+Because distinct ribbons of a semistandard $n$-ribbon tableau are pairwise disjoint, their heads are distinct and their tails are distinct; thus each of the five relations $\prec_{\mathsf{M}}$ restricts to a strict total order on the multiset of labeled ribbons of $T$, yielding a unique reading word $w_{\mathsf{M}}(T)$. Denote the corresponding Yamanouchi ribbon-tableau count by
+\[
+Y_n^{\mathsf{M}}(\lambda, \gamma) = \bigl|\{T \in \mathrm{SSRT}_n(\lambda, \gamma) : w_{\mathsf{M}}(T) \text{ is Yamanouchi}\}\bigr|,
+\]
+and say that the \emph{universal Yamanouchi rule} $\mathcal{U}(\mathsf{M}, n)$ holds if $Y_n^{\mathsf{M}}(\lambda, \gamma) = c_{\lambda^{(0)}, \dots, \lambda^{(n-1)}}^{\gamma}$ for every empty-$n$-core partition $\lambda$ with $n$-quotient $(\lambda^{(0)}, \dots, \lambda^{(n-1)})$ and every partition $\gamma$. Note that changing the horizontal $n$-ribbon strip definition from weakly decreasing head rows ($i_{h, 2} \le i_{h, 1}$, $j_{h, 1} < j_{h, 2}$) to the conjugate convention of strictly increasing tail columns ($j_{t, 1} < j_{t, 2}$, $i_{t, 2} \le i_{t, 1}$) simply preserves every statement below, because for any two successive ribbons $R_1, R_2$ in a horizontal strip one has $i_{h, 2} \le i_{h, 1}$, $j_{h, 1} < j_{h, 2}$, $i_{t, 2} \le i_{t, 1}$, and $j_{t, 1} < j_{t, 2}$ simultaneously (Section~2.2).
+
+\subsection{Statement of Main Results}
+
+Our results draw an exact boundary between the universal validity of the Yamanouchi ribbon-tableau rule and its multi-directional breakdown across all five reading orders. We begin with the foundational structural identity connecting Nakayama's abacus, horizontal $n$-ribbon strips, and Schur-polynomial products.
+
+\begin{theorem}[Abacus bijection, Stanton--White factorization, and uniqueness of Schur multiplicities] % Theorem 1.1
+Fix $n \ge 1$.
+\begin{enumerate}
+\item Every family of coefficients $c : \mathrm{Par} \to \mathbb{Z}$ with finite support is uniquely determined by the polynomial identities $\sum_{\gamma} c(\gamma) s_{\gamma}(x_0, \dots, x_{N-1})$ as $N$ ranges over $\mathbb{N}$.
+\item A partition $\lambda$ has empty $n$-core if and only if all $n$ padded residue-runner sets $Q_r(\lambda)$ ($0 \le r < n$) have cardinality $L(\lambda) / n$, where $L(\lambda) = (\lfloor \ell(\lambda) / n \rfloor + 1) n$. Moreover, the map $\lambda \mapsto (\lambda^{(0)}, \dots, \lambda^{(n-1)})$ is a bijection between empty-$n$-core partitions and $n$-tuples of partitions, with $|\lambda| = n \sum_{r=0}^{n-1} |\lambda^{(r)}|$.
+\item For any two empty-$n$-core partitions $\mu$ and $\lambda$ with $n$-quotients $\mu^{\star}$ and $\lambda^{\star}$, there exists a horizontal $n$-ribbon strip from $\mu$ to $\lambda$ of length $k$ if and only if $\mu^{(r)} \subseteq \lambda^{(r)}$, $\lambda^{(r)} / \mu^{(r)}$ is an ordinary horizontal strip for every $r \in \{0, \dots, n - 1\}$, and $\sum_{r=0}^{n-1} (|\lambda^{(r)}| - |\mu^{(r)}|) = k$; when it exists, the tiling list is unique and every ribbon has its head on the top boundary of $\lambda / \mu$.
+\item For every empty-$n$-core partition $\lambda$ with $n$-quotient $(\lambda^{(0)}, \dots, \lambda^{(n-1)})$ and every $N \ge 0$, the generating polynomial of semistandard $n$-ribbon tableaux of shape $\lambda$ with letters in $\{0, \dots, N - 1\}$ equals $\prod_{r=0}^{n-1} s_{\lambda^{(r)}}(x_0, \dots, x_{N-1})$.
+\end{enumerate}
+\end{theorem}
+
+Our second main theorem shows that in five broad regimes---explaining why small searches and extremal contents give complete agreement---all five reading orders agree identically with $c_{\lambda^{(0)}, \dots, \lambda^{(n-1)}}^{\gamma}$ for every $n \ge 1$.
+
+\begin{theorem}[Sharp universal positive regime across all five reading orders] % Theorem 1.2
+Let $n \ge 1$, let $\mathsf{M} \in \{\mathsf{colTail}, \mathsf{colHead}, \mathsf{rowHead}, \mathsf{rowTail}, \mathsf{diag}\}$, let $\lambda$ be a partition with empty $n$-core and $n$-quotient $(\lambda^{(0)}, \dots, \lambda^{(n-1)})$, and let $\gamma$ be a partition. Then
+\[
+Y_n^{\mathsf{M}}(\lambda, \gamma) = c_{\lambda^{(0)}, \dots, \lambda^{(n-1)}}^{\gamma}
+\]
+whenever at least one of the following five conditions holds:
+\begin{enumerate}
+\item (Single active runner.) There exists $r_0 \in \{0, \dots, n - 1\}$ such that $\lambda^{(r)} = \varnothing$ for all $r \ne r_0$ (including all ordinary Young tableaux $n = 1$, where $Y_1^{\mathsf{M}}(\lambda, \gamma) = \delta_{\lambda, \gamma}$).
+\item (Single-row content.) $\gamma = (k)$ with $k \ge 0$ ($\ell(\gamma) \le 1$), where $Y_n^{\mathsf{M}}(\lambda, (k)) = |\mathrm{SSRT}_n(\lambda, (k))| \in \{0, 1\}$.
+\item (Submaximal hook content.) $\gamma = (k - 1, 1)$ with $k \ge 2$, where $Y_n^{\mathsf{M}}(\lambda, (k - 1, 1)) = \max(m - 1, 0)$ if each $\lambda^{(r)}$ is a single row with $m = |\{r : \lambda^{(r)} \ne \varnothing\}|$, $1$ if a unique $\lambda^{(r_0)}$ has two rows and all other $\lambda^{(r)}$ vanish, and $0$ otherwise.
+\item (Single-column content.) $\gamma = (1^k)$ with $k \ge 0$, where $Y_n^{\mathsf{M}}(\lambda, (1^k)) \in \{0, 1\}$, equal to $1$ if and only if $|\lambda| = k n$ and every $\lambda^{(r)}$ has at most one column.
+\item (Small weight or two single-row runners.) Either $|\lambda| \le 3n$ (equivalently $|\lambda| < 4n$ since $n \mid |\lambda|$), or $n \ge 2$ and there exist $0 \le r_1 < r_2 < n$ and $a, b \ge 0$ such that $\lambda^{(r_1)} = (a)$, $\lambda^{(r_2)} = (b)$, and $\lambda^{(r)} = \varnothing$ for all $r \notin \{r_1, r_2\}$ (where $Y_n^{\mathsf{M}}(\lambda, \gamma) = c_{(a), (b)}^{\gamma} \in \{0, 1\}$ for every partition $\gamma$).
+\end{enumerate}
+\end{theorem}
+
+Every single hypothesis of Theorem~1.2 turns out to be sharp. Relaxing two single-row runners to one single-row runner and one two-row runner already destroys the three non-column readings at $n = 2$; relaxing $|\lambda| \le 3n$ to $|\lambda| = 4n$ (and two single-row runners to three single-row runners $((2), (1), (1))$ with $\gamma = (2, 2)$) destroys every reading order for every $n \ge 3$.
+
+\begin{theorem}[Negative resolution of MathOverflow Question~414606 and sharp minimal failure weight] % Theorem 1.3
+The universal Yamanouchi ribbon-tableau rule behaves as follows across $n \ge 1$ and the five reading orders.
+\begin{enumerate}
+\item (Row and diagonal characterization, including $n = 2$ domino failure.) At $n = 2$, the rectangle $\lambda = (4, 4, 4)$ of weight $12$ has empty $2$-core and $2$-quotient $((2), (2, 2))$, and at $\gamma = (3, 3)$ one has $c_{(2), (2, 2)}^{(3, 3)} = 0$ and $|\mathrm{SSRT}_2((4, 4, 4), (3, 3))| = 1$, with
+\[
+Y_2^{\mathsf{colTail}} = Y_2^{\mathsf{colHead}} = 0, \qquad Y_2^{\mathsf{rowHead}} = Y_2^{\mathsf{rowTail}} = Y_2^{\mathsf{diag}} = 1.
+\]
+Consequently, for every $n \ge 1$ and every $\mathsf{M} \in \{\mathsf{rowHead}, \mathsf{rowTail}, \mathsf{diag}\}$, the rule $\mathcal{U}(\mathsf{M}, n)$ holds if and only if $n = 1$.
+\item (Sharp minimal-weight $4n$ dual counterexamples for all $n \ge 3$.) Fix any $n \ge 3$ and set $\gamma = (2, 2)$.
+\begin{itemize}
+\item The three-row partition $\lambda_n = (2n - 2, n + 1, n + 1)$ of weight $4n$ has empty $n$-core and $n$-quotient $\lambda_n^{(n-3)} = (2)$, $\lambda_n^{(n-2)} = (1)$, $\lambda_n^{(n-1)} = (1)$, and $\lambda_n^{(r)} = \varnothing$ for $0 \le r < n - 3$ (so active runners $(0, 1, 2)$ when $n = 3$), with $c_{\lambda_n^{\star}}^{(2, 2)} = 1$, $|\mathrm{SSRT}_n(\lambda_n, (2, 2))| = 4$, and
+\[
+(Y_n^{\mathsf{colTail}}, Y_n^{\mathsf{colHead}}, Y_n^{\mathsf{diag}}, Y_n^{\mathsf{rowHead}}, Y_n^{\mathsf{rowTail}}) = (0, 0, 0, 1, 1).
+\]
+\item The conjugate partition $\lambda_n' = (3^{n+1}, 1^{n-3})$ of weight $4n$ has empty $n$-core and $n$-quotient $(\lambda_n')^{(0)} = (1)$, $(\lambda_n')^{(1)} = (1)$, $(\lambda_n')^{(2)} = (1, 1)$, and $(\lambda_n')^{(r)} = \varnothing$ for $3 \le r < n$, with $c_{(\lambda_n')^{\star}}^{(2, 2)} = 1$, $|\mathrm{SSRT}_n(\lambda_n', (2, 2))| = 2$, and
+\[
+(Y_n^{\mathsf{colTail}}, Y_n^{\mathsf{colHead}}, Y_n^{\mathsf{rowHead}}, Y_n^{\mathsf{rowTail}}, Y_n^{\mathsf{diag}}) = (1, 1, 2, 2, 2).
+\]
+\end{itemize}
+\item (Exact failure threshold and answer to Question~414606.) For every $n \ge 3$ and every $\mathsf{M} \in \{\mathsf{colTail}, \mathsf{colHead}, \mathsf{rowHead}, \mathsf{rowTail}, \mathsf{diag}\}$, the identity $Y_n^{\mathsf{M}}(\lambda, \gamma) = c_{\lambda^{\star}}^{\gamma}$ holds for all empty-$n$-core shapes of weight $|\lambda| < 4n$ and fails at $|\lambda| = 4n$; in particular, $\mathcal{U}(\mathsf{M}, n)$ is false for all $n \ge 3$ and all five modes $\mathsf{M}$. Thus the answer to MathOverflow Question~414606~\cite{ref2} is negative (with $n = 3$, $\lambda_3 = (4, 4, 4)$, $\gamma = (2, 2)$ giving the smallest counterexample to the Carre--Leclerc column-reading conjecture: $Y_3^{\mathsf{colTail}}((4, 4, 4), (2, 2)) = 0 \ne 1 = c_{(2), (1), (1)}^{(2, 2)}$).
+\end{enumerate}
+\end{theorem}
+
+At weight $4n$, the row readings still give the right count $1$ on $\lambda_n$ while the column readings give the right count $1$ on $\lambda_n'$, and all discrepancies are $\pm 1$. One might therefore wonder whether the defect is bounded, whether a shape-dependent choice among the five reading orders could always recover $c_{\lambda^{\star}}^{\gamma}$, or whether the unrestricted row-head reading of~\cite[Section~5.1]{ref9} works on three-row rectangles $(m n, m n, m n)$. Our fourth main theorem rules out all three possibilities simultaneously, revealing both unbounded complete extinction ($c = m \to \infty$ versus $Y_n^{\mathsf{M}} = 0$) and a surprising \emph{superlinear quadratic} explosion $Y_n^{\mathsf{rowTail}} \sim m^2 / 6$ against the linear multiplicity $c \sim m$.
+
+\begin{theorem}[Unbounded complete extinction, simultaneous five-mode failure on $(m n)^3$, and quadratic row-tail divergence] % Theorem 1.4
+Fix any ribbon length $n \ge 3$.
+\begin{enumerate}
+\item (Unbounded complete extinction.) For every $m \ge 1$, define $\lambda_{n, m} = ((m + 1)n - 2, m n + 1, m n + 1)$ of weight $(3m + 1)n$ and $\gamma_m = (2m, m + 1)$ (so $\lambda_{n, 1} = \lambda_n$ and $\gamma_1 = (2, 2)$). Then $\lambda_{n, m}$ has empty $n$-core and $n$-quotient $\lambda_{n, m}^{(n-3)} = (m + 1)$, $\lambda_{n, m}^{(n-2)} = (m)$, $\lambda_{n, m}^{(n-1)} = (m)$, and $\lambda_{n, m}^{(r)} = \varnothing$ for $0 \le r < n - 3$, with
+\[
+c_{\lambda_{n, m}^{\star}}^{\gamma_m} = m, \qquad |\mathrm{SSRT}_n(\lambda_{n, m}, \gamma_m)| = \frac{(m + 3)(m + 2)}{2} - 2,
+\]
+\[
+(Y_n^{\mathsf{colTail}}, Y_n^{\mathsf{colHead}}, Y_n^{\mathsf{diag}})(\lambda_{n, m}, \gamma_m) = (0, 0, 0),
+\]
+\[
+Y_n^{\mathsf{rowHead}}(\lambda_{n, m}, \gamma_m) = m, \qquad Y_n^{\mathsf{rowTail}}(\lambda_{n, m}, \gamma_m) = \lfloor m(m + 7)/6 \rfloor.
+\]
+\item (Simultaneous single-shape failure and over-count on three-row rectangles.) For every $m \ge 2$, let $\mu_{n, m} = (m n, m n, m n)$ of weight $3 m n$ and $\tilde{\gamma}_m = (2m - 1, m + 1)$. Then $\mu_{n, m}$ has empty $n$-core and $n$-quotient $\mu_{n, m}^{(n-3)} = \mu_{n, m}^{(n-2)} = \mu_{n, m}^{(n-1)} = (m)$ and $\mu_{n, m}^{(r)} = \varnothing$ for $0 \le r < n - 3$, with
+\[
+c_{\mu_{n, m}^{\star}}^{\tilde{\gamma}_m} = m - 1, \qquad |\mathrm{SSRT}_n(\mu_{n, m}, \tilde{\gamma}_m)| = \frac{(m + 3)(m + 2)}{2} - 3,
+\]
+\[
+(Y_n^{\mathsf{colTail}}, Y_n^{\mathsf{colHead}}, Y_n^{\mathsf{diag}})(\mu_{n, m}, \tilde{\gamma}_m) = (0, 0, 0),
+\]
+\[
+Y_n^{\mathsf{rowHead}}(\mu_{n, m}, \tilde{\gamma}_m) = m, \qquad Y_n^{\mathsf{rowTail}}(\mu_{n, m}, \tilde{\gamma}_m) = \lfloor m(m + 7)/6 \rfloor - 1.
+\]
+\end{enumerate}
+In particular, $Y_n^{\mathsf{M}}(\mu_{n, m}, \tilde{\gamma}_m) \ne c_{\mu_{n, m}^{\star}}^{\tilde{\gamma}_m}$ for all five reading orders $\mathsf{M}$ simultaneously, and for $n = 3$ the unrestricted head-row count $Y_3^{\mathsf{rowHead}}((3m)^3, (2m - 1, m + 1)) = m$ strictly exceeds $c_{(m), (m), (m)}^{(2m - 1, m + 1)} = m - 1$ for every $m \ge 2$ (directly resolving the question implicit in~\cite[Remark~5.2]{ref9}).
+\end{theorem}
+
+\subsection{Conceptual Mechanism and Organization}
+
+The unifying structural tool behind both the two-runner positive theorem (Theorem~1.2(5)) and the parametric counterexamples (Theorem~1.3(2) and Theorem~1.4) is the \emph{Abacus Head--Tail Separation Lemma} (Lemma~4.2). Consider any horizontal $n$-ribbon strip from $\mu$ to $\lambda$ where both $\mu$ and $\lambda$ have length at most $n$ and single-row $n$-quotients $(u_0), \dots, (u_{n-1})$ and $(v_0), \dots, (v_{n-1})$ with $0 \le u_r \le v_r$. The strip contains one $n$-ribbon $R(r, k)$ for each pair $(r, k)$ with $0 \le r < n$ and $u_r < k \le v_r$, obtained on the $n$-bead abacus by sliding the bead on runner $r$ from $(k - 1)n + r$ to $k n + r$ in increasing order of target position $k n + r$. Remarkably, the geometry of $R(r, k)$ decouples completely between the initial and final states:
+\begin{itemize}
+\item The \emph{head} of $R(r, k)$ lies on content diagonal $(k - 1)n + r$ (independent of both $u$ and $v$), at row
+\[
+i_h(r, k) = \bigl|\{r' < r : u_{r'} > k\}\bigr| + \bigl|\{r' > r : u_{r'} \ge k\}\bigr|,
+\]
+which depends \emph{only on the initial state $u$} and not on $v$.
+\item The \emph{tail} of $R(r, k)$ lies on content diagonal $(k - 2)n + r + 1$ (independent of both $u$ and $v$), at row
+\[
+i_t(r, k) = \bigl|\{r' < r : v_{r'} \ge k\}\bigr| + \bigl|\{r' > r : v_{r'} \ge k - 1\}\bigr|,
+\]
+which depends \emph{only on the final state $v$} and not on $u$ (with column $(k - 1)n + r + 1 + i_t(r, k) - n$, equal to $0$ when $k = 1$ since then $(k - 1)n + r < n$ guarantees $r + 1 + i_t(r, 1) = n$).
+
+This formula exposes two incompatible obstructions as soon as \emph{three} single-row runners $r_0, r_1, r_2$ are simultaneously active:
+\item \emph{Column and diagonal extinction.} For the two-row content $\gamma = (2m - 1 + \varepsilon, m + 1)$ ($\varepsilon \in \{0, 1\}$) on three runners $(m + \varepsilon, m, m)$, a tableau is parametrized by the split $(a_0, a_1, a_2)$ of the $0$-labeled layer with $0 \le a_i \le v_i$ and $a_0 + a_1 + a_2 = 2m - 1 + \varepsilon$. For every choice of $(a_0, a_1, a_2)$, letting $a_{\max} = \max(a_0, a_1, a_2) \ge \lceil (2m - 1 + \varepsilon)/3 \rceil$, one has $a_0 + a_1 + a_2 \le 3 a_{\max}$, and on the tail side every $1$-labeled ribbon in block $k > a_i$ intertwines horizontally with the $0$-labeled ribbons in block $k$ on the other two runners. A clean block-by-block threshold check (Section~4.3) shows that in every single tableau there is a cutoff beyond which strictly more $1$-ribbons than $0$-ribbons appear in the suffix of $w_{\mathsf{colTail}}$, $w_{\mathsf{colHead}}$, and $w_{\mathsf{diag}}$, driving all three counts identically to $0$ regardless of how large $c = m - 1 + \varepsilon$ becomes.
+\item \emph{Row decoupling and quadratic inflation.} By contrast, the head rows $i_h \in \{0, 1, 2\}$ of the $0$-ribbons are all $0$ (since $u = (0, 0, 0)$), whereas the head rows of the $1$-ribbons depend only on the intermediate vector $a = (a_0, a_1, a_2)$: a tableau is $\mathsf{rowHead}$-Yamanouchi if and only if no $1$-ribbon has head row $0$, which reduces to the single inequality $\max_i v_i \le \min_i a_i + \mathbf{1}$ with exact linear count $m$ (exceeding $c = m - 1$ by $1$ when $\varepsilon = 0$). Even more dramatically, the tail rows $i_t \in \{0, 1, 2\}$ of the $1$-ribbons are completely pinned by the final shape $v = (m + \varepsilon, m, m)$ (giving fixed height $2$ throughout the interior), whereas the tail rows of the $0$-ribbons occupy $\{0, 1, 2\}$ according to the pairwise order of $(a_0, a_1, a_2)$. Consequently, $\mathsf{rowTail}$-Yamanouchiness holds across an entire \emph{two-dimensional simplex} of triples $(a_0, a_1, a_2)$ near the diagonal $(2m/3, 2m/3, 2m/3)$---specifically whenever $a_{(0)} + a_{(1)} \ge m + 1$ for the two smallest coordinates (with minor boundary adjustment from runner order)---whose lattice-point count is the piecewise-quadratic function $\lfloor m(m + 7)/6 \rfloor - (1 - \varepsilon) \sim m^2 / 6$.
+\item \emph{Why two single-row runners always succeed.} When only \emph{two} runners $r_1 < r_2$ are active, the available row values shrink to $\{0, 1\}$ and every two-factor Pieri product $s_{(a)} s_{(b)} = \sum_{j=0}^{\min(a, b)} s_{(a + b - j, j)}$ is multiplicity-free and supported on two-row shapes $\gamma = (a + b - j, j)$. Here the suffix inequalities for all five reading orders collapse simultaneously to a single unique pure-runner intermediate split---either $(a - j, b)$ or $(a, b - j)$, according to the comparison between $a$ and $b$ (with threshold $a \le b$ for the first four modes and $a \le b + 1$ for $\mathsf{rowTail}$)---in which one runner absorbs only $0$'s while the other takes all $j$ ribbons of label $1$, each paired strictly with a distinct $0$-ribbon to its right (Section~3.3).
+\end{itemize}
+
+The remainder of the paper is organized as follows. Section~2 establishes Theorem~1.1 (Schur uniqueness, Nakayama's abacus, canonical horizontal $n$-ribbon strips, and the Stanton--White Schur-product identity). Section~3 establishes all five parts of Theorem~1.2, including the two-single-row-runner theorem. Section~4 proves Schensted's horizontal-strip Pieri rule, the Abacus Head--Tail Separation Lemma, and the unified parametric evaluation of three-runner shapes, deducing Theorem~1.4 and the three-row counterexamples of Theorem~1.3. Section~5 proves the $n = 2$ domino counterexample and the all-$n \ge 3$ conjugate counterexample $\lambda_n'$, completing Theorem~1.3. Section~6 records the exact correspondence with the Lean 4 formalization \texttt{Mathoverflow414606.lean}.
+
+\section{Abacus Combinatorics and the Stanton--White Product Identity}
+
+\subsection{Schur Uniqueness and the Padded Nakayama Abacus}
+
+For $N \in \mathbb{N}$ and a partition $\mu$, let $s_{\mu}(x_0, \dots, x_{N-1}) \in \mathbb{Z}[x_0, x_1, \dots]$ be the monomial generating polynomial
+\[
+s_{\mu}(x_0, \dots, x_{N-1}) = \sum_{T \in \mathrm{SSYT}_N(\mu)} \prod_{(i, j) \in D(\mu)} x_{T(i, j)},
+\]
+where $\mathrm{SSYT}_N(\mu)$ consists of all semistandard Young tableaux $T$ of shape $\mu$ (weakly increasing along rows, strictly increasing down columns) with entries in $\{0, \dots, N - 1\}$. If $\ell(\mu) > N$ then $\mathrm{SSYT}_N(\mu) = \varnothing$ since the first column $T(0, 0) < T(1, 0) < \dots < T(\ell(\mu) - 1, 0)$ requires $\ell(\mu)$ distinct letters, so $s_{\mu}(x_0, \dots, x_{N-1}) = 0$. When $\ell(\mu) \le N$, the \emph{superstandard} tableau $T_{\mu}^{\mathrm{std}}(i, j) = i$ lies in $\mathrm{SSYT}_N(\mu)$ and yields the monomial $x^{\mu} = \prod_{i=0}^{N-1} x_i^{\mu_i}$ with coefficient $1$. Conversely, for any $T \in \mathrm{SSYT}_N(\mu)$ of exponent vector $\alpha = (\alpha_0, \dots, \alpha_{N-1})$, strict column increase forces $T(i, j) \ge i$ for every $(i, j) \in D(\mu)$, so the entries equal to $0, \dots, r - 1$ lie entirely inside the first $r$ rows of $\mu$, giving the dominance inequality $\sum_{i=0}^{r-1} \alpha_i \le \sum_{i=0}^{r-1} \mu_i$ for all $r \ge 0$ (and hence $\mu \ge_{\mathrm{lex}} \alpha$, with equality only for $T = T_{\mu}^{\mathrm{std}}$).
+
+\begin{proposition}[Linear independence of Schur polynomials] % Proposition 2.1
+Let $c_1, c_2 : \mathrm{Par} \to \mathbb{Z}$ have finite support, and suppose that for every $N \ge 0$,
+\[
+\sum_{\gamma} c_1(\gamma) \, s_{\gamma}(x_0, \dots, x_{N-1}) = \sum_{\gamma} c_2(\gamma) \, s_{\gamma}(x_0, \dots, x_{N-1}).
+\]
+Then $c_1(\gamma) = c_2(\gamma)$ for every partition $\gamma$.
+\end{proposition}
+
+\begin{proof}
+Set $\Delta = c_1 - c_2$ and assume its finite support $S = \{\gamma : \Delta(\gamma) \ne 0\}$ is nonempty. Choose $N \ge \max_{\gamma \in S} \ell(\gamma)$, and let $\gamma^{\star} \in S$ maximize the exponent vector $(\gamma_0, \dots, \gamma_{N-1})$ in lexicographic order. Extracting the coefficient of $x^{\gamma^{\star}}$ from $\sum_{\gamma \in S} \Delta(\gamma) s_{\gamma}(x_0, \dots, x_{N-1}) = 0$, every $\gamma \in S$ with $[x^{\gamma^{\star}}] s_{\gamma} \ne 0$ satisfies $\gamma^{\star} \le_{\mathrm{lex}} \gamma$ by the dominance bound above, hence $\gamma = \gamma^{\star}$ by maximality, and $[x^{\gamma^{\star}}] s_{\gamma^{\star}} = 1$. Thus $\Delta(\gamma^{\star}) = 0$, a contradiction.
+\end{proof}
+
+We now turn to the Nakayama abacus~\cite{ref4,ref10}. For any bead count $L \ge \ell(\lambda)$, define the length-$L$ first-column $\beta$-set
+\[
+B_L(\lambda) = \{\lambda_i + L - 1 - i : 0 \le i < L\},
+\]
+which is a strictly decreasing enumeration of an $L$-element subset of $\mathbb{N}$ recovering $\lambda$ uniquely; shifting $L$ to $L + m$ translates every element of $B_L(\lambda)$ by $+m$ and appends $\{0, \dots, m - 1\}$. For $n \ge 1$, denote the $r$-th residue-runner quotient set at bead count $L$ by
+\[
+Q_{n, L}(\lambda; r) = \{b / n : b \in B_L(\lambda), \, b \equiv r \pmod{n}\} \qquad (0 \le r < n),
+\]
+with canonical specialization $L(\lambda) = (\lfloor \ell(\lambda) / n \rfloor + 1) n$ (a positive multiple of $n$ strictly exceeding $\ell(\lambda)$). Adding an $n$-unit shift $L \mapsto L + n$ maps each $Q_{n, L}(\lambda; r)$ to $\{0\} \cup (1 + Q_{n, L}(\lambda; r))$, preserving the decoded partition $\lambda^{(r)}$ determined by writing $Q_{n, L}(\lambda; r) = B_{q_r}(\lambda^{(r)})$ with $q_r = |Q_{n, L}(\lambda; r)|$.
+
+The fundamental link between ribbons and $\beta$-sets is \emph{Nakayama's lemma}: for any $n \ge 1$, any partitions $\mu, \lambda$, and any $L \ge \max(\ell(\mu), \ell(\lambda))$, the skew shape $\lambda / \mu$ is an $n$-ribbon if and only if there exists $b \in B_L(\mu)$ with $b + n \notin B_L(\mu)$ such that
+\[
+B_L(\lambda) = (B_L(\mu) \setminus \{b\}) \cup \{b + n\}.
+\]
+
+Indeed, given an $n$-ribbon $R = D(\lambda) \setminus D(\mu)$, absence of $2 \times 2$ squares and edge-connectivity imply that each step along $R$ from head $h(R) = (i_0, j_0)$ to tail $t(R) = (i_1, j_1)$ moves either one cell left or one cell down, meeting every content diagonal $j - i$ in the interval $[j_1 - i_1, j_0 - i_0]$ of length $n$ in a unique border cell of $\lambda$: for each intermediate row $i_0 \le i < i_1$, row $i$ of $\lambda$ ends at $\lambda_{i+1} - 1 + (\lambda_i - \mu_i)$, giving $\lambda_i + L - 1 - i = (\mu_{i+1} + L - 1 - (i + 1))$ so that $B_L(\lambda)$ matches $B_L(\mu)$ except for losing $b = \mu_{i_1} + L - 1 - i_1$ and gaining $\lambda_{i_0} + L - 1 - i_0 = b + n$. Conversely, given $b = \mu_{i_1} + L - 1 - i_1 \in B_L(\mu)$ with $b + n \notin B_L(\mu)$, inserting $b + n$ into the sorted $\beta$-sequence at index $i_0 \le i_1$ sets $\lambda_i = \mu_{i+1} + 1$ for $i_0 \le i < i_1$ and $\lambda_{i_1} = b + n - (L - 1 - i_0)$ at $i_0$ (with $\lambda_i = \mu_i$ outside $[i_0, i_1]$), producing a valid skew shape $R = D(\lambda) \setminus D(\mu)$ of cardinality $n$ in which consecutive rows overlap in a single column $\mu_{i+1}$, hence an edge-connected $2 \times 2$-free $n$-ribbon with explicit head and tail
+\[
+h(R) = (i_0, \, b + n - (L - 1) + i_0), \qquad t(R) = (i_1, \, b + 1 - (L - 1) + i_1).
+\]
+
+Note in particular that the head content is $j_0 - i_0 = b + n - (L - 1)$ and the tail content is $j_1 - i_1 = b + 1 - (L - 1)$, depending only on the slid bead $b$ (and $L$), and that the insertion index $i_0 = |\{x \in B_L(\mu) : x > b + n\}|$ counts strictly larger beads while $i_1 = |\{x \in B_L(\lambda) : x > b\}|$ counts strictly larger post-slide beads.
+
+\begin{proposition}[Empty $n$-core and $n$-quotient bijection] % Proposition 2.2
+Fix $n \ge 1$. Each $n$-ribbon addition replaces a single element $q \in Q_{n, L}(\mu; r)$ (with $r = b \bmod n$ and $q = \lfloor b / n \rfloor$) by $q + 1 \notin Q_{n, L}(\mu; r)$, preserving the cardinalities $|Q_{n, L}(\cdot; r)|$ for all $r$ and adding $1$ to $|\mu^{(r)}|$. Consequently, $\lambda$ has empty $n$-core if and only if $|Q_{n, L(\lambda)}(\lambda; r)| = L(\lambda) / n$ for every $0 \le r < n$, every empty-$n$-core partition determines a unique $n$-quotient $\lambda^{\star} = (\lambda^{(0)}, \dots, \lambda^{(n-1)})$ with $|\lambda| = n \sum_{r=0}^{n-1} |\lambda^{(r)}|$, and every $n$-tuple of partitions arises as the $n$-quotient of a unique empty-$n$-core partition.
+\end{proposition}
+
+\begin{proof}
+For $\varnothing$, $B_{m n}(\varnothing) = \{0, \dots, m n - 1\}$ has $Q_{n, m n}(\varnothing; r) = \{0, \dots, m - 1\}$ of size $m$ for all $r$. Forward preservation under $n$-ribbon addition is immediate from the bead-slide characterization. Conversely, if $|Q_{n, m n}(\lambda; r)| = m$ for all $r$, induction on $\sum_r |\lambda^{(r)}|$ lowers any bead $q \in Q_{n, m n}(\lambda; r)$ with $q \ge 1$ and $q - 1 \notin Q_{n, m n}(\lambda; r)$ by $1$, removing an $n$-ribbon until every $Q_{n, m n}(\cdot; r) = \{0, \dots, m - 1\}$, that is, until reaching $\varnothing$. Given any tuple $q = (q^{(0)}, \dots, q^{(n-1)})$, choosing $m \ge \max_r \ell(q^{(r)})$ and assembling $B = \bigsqcup_{r=0}^{n-1} \{n x + r : x \in B_m(q^{(r)})\}$ gives an $m n$-element set decoding to the unique empty-$n$-core partition $\lambda$ with $\lambda^{\star} = q$.
+\end{proof}
+
+\subsection{Canonical Horizontal Ribbon Strips and Stanton--White Factorization}
+
+On the abacus, a horizontal strip on a single runner $r$ slides a finite set of beads $q_1 < q_2 < \dots < q_s$ of $Q_{n, m n}(\mu; r)$ rightwards to $q_1' < q_2' < \dots < q_s'$ satisfying the \emph{interlacing inequalities}
+\[
+q_1 \le q_1' < q_2 \le q_2' < \dots < q_s \le q_s',
+\]
+by performing the unit slides in strictly increasing order from left to right (first moving $q_1$ step by step to $q_1'$, which stays strictly below $q_2$, then $q_2$ to $q_2'$, and so on). Merging these unit slides across all $n$ runners in \emph{strictly increasing order of target bead position $b' = b + n$} produces a canonical horizontal $n$-ribbon strip.
+
+\begin{theorem}[Stanton--White horizontal-strip theorem and canonical uniqueness] % Theorem 2.3
+Fix $n \ge 1$ and let $\mu, \lambda$ be partitions.
+\begin{enumerate}
+\item If $\mathrm{tiles}_1$ and $\mathrm{tiles}_2$ are horizontal $n$-ribbon strips from $\mu$ to $\lambda$, then $\mathrm{tiles}_1 = \mathrm{tiles}_2$, and for every ribbon $R$ in the strip with head $(i_h, j_h)$, either $i_h = 0$ or $(i_h - 1, j_h) \in D(\mu)$.
+\item When $\mu$ and $\lambda$ have empty $n$-core with $n$-quotients $\mu^{\star}$ and $\lambda^{\star}$ (at common runner bead count $m$), a horizontal $n$-ribbon strip from $\mu$ to $\lambda$ of length $k$ exists if and only if each $\lambda^{(r)} / \mu^{(r)}$ is an ordinary horizontal strip ($\mu^{(r)}_i \ge \lambda^{(r)}_{i+1}$ for all $i \ge 0$, with $\mu^{(r)} \subseteq \lambda^{(r)}$) and $\sum_{r=0}^{n-1} (|\lambda^{(r)}| - |\mu^{(r)}|) = k$.
+\item For every empty-$n$-core partition $\lambda$ with $n$-quotient $\lambda^{\star}$ and every $N \ge 0$, the generating polynomial of $N$-bounded semistandard $n$-ribbon tableaux of shape $\lambda$ equals $\prod_{r=0}^{n-1} s_{\lambda^{(r)}}(x_0, \dots, x_{N-1})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), let $(R_0, \dots, R_{k-1})$ be any horizontal $n$-ribbon strip along $\mu = \nu_0 \subseteq \dots \subseteq \nu_k = \lambda$ with heads $(i_s, j_s)$ and slid beads $b_s \mapsto b_s' = b_s + n$. For $s_1 < s_2$, the condition $i_{s_2} \le i_{s_1}$ and $j_{s_1} < j_{s_2}$ implies strict content increase $j_{s_1} - i_{s_1} < j_{s_2} - i_{s_2}$, hence $b_{s_1}' < b_{s_2}'$. If $(i_s - 1, j_s)$ belonged to $D(\lambda) \setminus D(\mu)$ with $i_s \ge 1$, then since $(i_s - 1, j_s) \notin D(\nu_{s+1})$ (otherwise $(i_s, j_s) \in D(\nu_{s+1})$ forces $(i_s - 1, j_s) \in D(\nu_s)$ because $R_s$ has no cell strictly above $i_s$), $(i_s - 1, j_s)$ would belong to some later ribbon $R_t$ ($t > s$); in particular $R_t$ meets column $j_s$ at row $i_s - 1$ while $h(R_t)$ has column $j_t > j_s$ and row $i_t \le i_s - 1$, allowing inductive peeling from the last ribbon $R_{k-1}$: its head $(i_{k-1}, j_{k-1})$ is uniquely the rightmost (and among rightmost, topmost) cell of $D(\lambda) \setminus D(\mu)$, which uniquely pins its target bead $b_{k-1}' = \max\{x \in B_L(\lambda) : \text{topmost boundary}\}$ and therefore pins $R_{k-1}$ and $\nu_{k-1}$ uniquely. Induction on $k$ yields $\mathrm{tiles}_1 = \mathrm{tiles}_2$, and for every $s$, if $i_s \ge 1$ then $(i_s - 1, j_s) \in D(\nu_s)$, while no earlier $R_t$ ($t < s$) can contain $(i_s - 1, j_s)$ since $j_t < j_s$ bounds every column of $R_t$ strictly below $j_s$; hence $(i_s - 1, j_s) \in D(\mu)$.
+
+For (2), if a horizontal $n$-ribbon strip exists, then the target beads satisfy $b_0' < b_1' < \dots < b_{k-1}'$. Restricting to any single runner $r$, the unit slides $q_t \mapsto q_t + 1$ occur in strictly increasing order of $q_t + 1$, so no bead position visited as a target $q_t + 1$ can later serve as a source $q_{t'}$ ($t' > t$) except to continue sliding the same bead rightwards, which yields $\mu^{(r)}_i \ge \lambda^{(r)}_{i+1}$ for all $i$ (equivalently, $\lambda^{(r)} / \mu^{(r)}$ contains no two cells in the same column). Conversely, when every $\lambda^{(r)} / \mu^{(r)}$ is an ordinary horizontal strip, collect the multiset union of unit slides $\mathcal{S} = \{(r, q + 1) : 0 \le r < n, \, i \ge 0, \, \mu^{(r)}_i + m - 1 - i \le q < \lambda^{(r)}_i + m - 1 - i\}$; the interlacing condition $\lambda^{(r)}_{i+1} \le \mu^{(r)}_i$ makes these intervals pairwise disjoint on each runner $r$. Sorting the target integers $b' = n(q + 1) + r$ for $(r, q + 1) \in \mathcal{S}$ into strictly increasing order $b_0' < b_1' < \dots < b_{k-1}'$, at step $s$ the bead $b_s' - n$ is present and $b_s'$ is vacant in the current $\beta$-set (because within runner $r$, smaller steps in the same interval have already advanced the bead to $b_s' - n$, while the next interval sits strictly to the right of $b_s'$). Moreover, for $s < s + 1$, inserting $b_{s+1}' > b_s'$ encounters no additional beads above $b_{s+1}'$ (since $b_s' < b_{s+1}'$), giving $i_{s+1} \le i_s$, and therefore $j_{s+1} - j_s = (b_{s+1}' - b_s') - (i_s - i_{s+1})$: since $i_s - i_{s+1} = |\{x \in B^{(s+1)} : b_s' < x < b_{s+1}'\}| \le b_{s+1}' - b_s' - 1$, one has $j_{s+1} - j_s \ge 1$, so $j_s < j_{s+1}$. Thus the chain is a valid horizontal $n$-ribbon strip of length $k = |\mathcal{S}| = \sum_r (|\lambda^{(r)}| - |\mu^{(r)}|)$.
+
+For (3), an $N$-bounded semistandard $n$-ribbon tableau of shape $\lambda$ is a chain $\varnothing = \sigma^{(0)} \subseteq \sigma^{(1)} \subseteq \dots \subseteq \sigma^{(N)} = \lambda$ of horizontal $n$-ribbon strips (uniquely tiled by (1)), which by Proposition~2.2 and (2) corresponds bijectively to an $n$-tuple of chains $\varnothing = \tau^{(r, 0)} \subseteq \dots \subseteq \tau^{(r, N)} = \lambda^{(r)}$ of ordinary horizontal strips---that is, an $n$-tuple $(T^{(0)}, \dots, T^{(n-1)}) \in \prod_{r=0}^{n-1} \mathrm{SSYT}_N(\lambda^{(r)})$---with the number of $a$-labeled ribbons $|\sigma^{(a+1)} / \sigma^{(a)}| / n$ equal to $\sum_{r=0}^{n-1} |\tau^{(r, a+1)} / \tau^{(r, a)}|$. Multiplying the monomial weights $\prod_{a=0}^{N-1} x_a^{\text{count}(a)}$ and summing yields $\prod_{r=0}^{n-1} s_{\lambda^{(r)}}(x_0, \dots, x_{N-1})$.
+\end{proof}
+
+A useful geometric corollary of the proof applies to every pair of successive ribbons $R_1, R_2$ in a horizontal $n$-ribbon strip: not only do their heads satisfy $i_{h, 2} \le i_{h, 1}$ and $j_{h, 1} < j_{h, 2}$, their tails also satisfy $i_{t, 2} \le i_{t, 1}$ and $j_{t, 1} < j_{t, 2}$ (from $b_1 < b_2$ and $i_{t, 1} - i_{t, 2} = |\{x : b_1 < x < b_2\}| \le b_2 - b_1 - 1$). Thus $R_1 \prec_{\mathsf{M}} R_2$ holds for all \emph{five} reading orders $\mathsf{M}$ simultaneously within any horizontal $n$-ribbon strip.
+
+\section{The Sharp Universal Positive Regime}
+
+In this section we prove Theorem~1.2 across all five reading orders $\mathsf{M}$. For any two disjoint ribbons $R_1, R_2$ in a tableau $T$, note an immediate vertical-comparison principle: if $R_1$ is added \emph{before} $R_2$ (so $R_1 \subseteq D(\nu)$ and $R_2 \cap D(\nu) = \varnothing$) and $R_2$ lies directly below or diagonally southeast of $R_1$ in the same column ($j_{t, 2} = j_{t, 1}$ with $i_{t, 2} > i_{t, 1}$, or $i_{h, 2} > i_{h, 1}$), then $R_2 \prec_{\mathsf{M}} R_1$ places the larger label $a_2 > a_1$ to the \emph{left} of the smaller label $a_1$, preserving the suffix inequality.
+
+\subsection{Single Active Runner and Extremal Contents}
+
+\begin{proposition}[Single active runner and single-row, hook, and column contents] % Proposition 3.1
+Parts (1)--(4) of Theorem~1.2 hold for every $n \ge 1$ and every reading order $\mathsf{M}$.
+\end{proposition}
+
+\begin{proof}
+\emph{(1) Single active runner.} Suppose $\lambda^{(r)} = \varnothing$ for all $r \ne r_0$, and set $\mu = \lambda^{(r_0)}$. Then $\prod_r s_{\lambda^{(r)}} = s_{\mu}$, so $c_{\lambda^{\star}}^{\gamma} = \delta_{\mu, \gamma}$ by Proposition~2.1. By Theorem~2.3(2), semistandard $n$-ribbon tableaux $T \in \mathrm{SSRT}_n(\lambda, \gamma)$ correspond bijectively to ordinary semistandard Young tableaux $U \in \mathrm{SSYT}(\mu, \gamma)$: each cell $(p, q) \in D(\mu)$ carrying label $a = U(p, q)$ contributes a unique $n$-ribbon $R(p, q)$ in layer $a$, corresponding on runner $r_0$ to sliding bead $q + m - 1 - p$ to $q + 1 + m - 1 - p$, while all other $n - 1$ runners remain frozen at $\{0, \dots, m - 1\}$. Evaluating the head and tail coordinates from Section~2.1 with $n - 1$ frozen runners gives the exact magnification of $D(\mu)$ into $n \times n$ stair-blocks:
+\[
+h(R(p, q)) = \bigl(n p + (n - 1 - r_0), \, n q + r_0 + (n - 1 - r_0)\bigr) = \bigl(n p + n - 1 - r_0, \, n q + n - 1\bigr),
+\]
+\[
+t(R(p, q)) = \bigl(n p + n - 1, \, n q\bigr),
+\]
+up to the small intra-runner shifts from already-slid cells of $\mu$, which always obey $n p \le i_h \le i_t < n(p + 1)$ and $j_h - i_h = n(q - p) + r_0$ (with $i_{h}(p, q) < i_{h}(p + 1, q)$ and $j_{t}(p, q) = j_t(p + 1, q)$ when $U(p + 1, q) = U(p, q) + 1$, and more generally $R(p, q) \prec_{\mathsf{M}} R(p, q + 1)$ and $R(p + 1, q) \prec_{\mathsf{M}} R(p, q)$). More specifically, on the unique superstandard filling $U_{\mu}^{\mathrm{std}}(p, q) = p$ (when $\gamma = \mu$), the $p$-th layer adds all cells $(p, 0), \dots, (p, \mu_p - 1)$ at once, yielding $R(p, q)$ with $R(p + 1, q) \prec_{\mathsf{M}} R(p, q)$ for every $0 \le q < \mu_{p+1}$ across all five modes $\mathsf{M}$: pairing each $(p + 1)$-ribbon $R(p + 1, q)$ injectively with the $p$-ribbon $R(p, q)$ strictly to its right in $w_{\mathsf{M}}(T)$ proves that $w_{\mathsf{M}}(T)$ is Yamanouchi. Conversely, if $T \in \mathrm{SSRT}_n(\lambda, \gamma)$ is $\mathsf{M}$-Yamanouchi, we prove by strong induction on $p$ that every cell $(p, q) \in D(\mu)$ has $U(p, q) = p$: assuming rows $0, \dots, p - 1$ contain all labels $0, \dots, p - 1$ (so $U(p, q) \ge p$ by strict column increase), if some cell $(p, q)$ had label $a + 1 \ge p + 1$, choose the $\prec_{\mathsf{M}}$-rightmost ribbon $R(p, q)$ with $U(p, q) = a + 1$; every ribbon of label $a$ in $U$ lies in some row $p' \ge p$ (since $a \ge p$), and any cell $(p', q')$ with $p' > p$ and $U(p', q') = a$ has $q' < q$ (else $a = U(p', q') > U(p, q') \ge U(p, q) = a + 1$), forcing $R(p', q') \prec_{\mathsf{M}} R(p, q)$ across all five modes $\mathsf{M}$, while any cell $(p, q')$ with $U(p, q') = a$ also has $q' < q$ and $R(p, q') \prec_{\mathsf{M}} R(p, q)$. Thus the suffix starting at $R(p, q)$ contains one $(a + 1)$ and zero $a$'s, contradicting Yamanouchiness. Hence $U = U_{\mu}^{\mathrm{std}}$ and $\gamma = \mu$.
+
+\emph{(2) Single-row content $\gamma = (k)$.} Every word in the single letter $\{0\}$ is trivially Yamanouchi, so $Y_n^{\mathsf{M}}(\lambda, (k)) = |\mathrm{SSRT}_n(\lambda, (k))|$. Expanding $\prod_r s_{\lambda^{(r)}} = \sum_{\delta} c_{\lambda^{\star}}^{\delta} s_{\delta}$ and evaluating the coefficient of $x_0^k$ (setting $N = 1$) gives $[x_0^k] \prod_r s_{\lambda^{(r)}}(x_0) = |\mathrm{SSRT}_n(\lambda, (k))|$ by Theorem~2.3(3), while $[x_0^k] s_{\delta}(x_0)$ equals $1$ if $\delta = (k)$ and $0$ otherwise, so $|\mathrm{SSRT}_n(\lambda, (k))| = c_{\lambda^{\star}}^{(k)}$.
+
+\emph{(3) Submaximal hook content $\gamma = (k - 1, 1)$, $k \ge 2$.} Specializing Theorem~2.3(3) at $N = 2$ and extracting the coefficient of $x_0^{k-1} x_1$ gives $|\mathrm{SSRT}_n(\lambda, (k - 1, 1))| = c_{\lambda^{\star}}^{(k)} + c_{\lambda^{\star}}^{(k - 1, 1)}$ (since only $\delta = (k)$ and $\delta = (k - 1, 1)$ have $\mathrm{SSYT}_2(\delta)$ of weight $(k - 1, 1)$, each with a single tableau). Meanwhile, a word of length $k$ containing $k - 1$ letters $0$ and a single letter $1$ is Yamanouchi if and only if its last letter is \emph{not} $1$---that is, the unique $1$-ribbon $R^{\star}$ is \emph{not} the $\prec_{\mathsf{M}}$-maximum of the $k$ ribbons of $T$. If $|\mathrm{SSRT}_n(\lambda, (k))| = 0$ (which happens when some $\lambda^{(r)}$ has two rows, since a single horizontal strip from $\varnothing$ can reach only single-row quotients), then $R^{\star}$ can never be $\prec_{\mathsf{M}}$-maximal: if a unique $\lambda^{(r_0)}$ is a two-row shape $(p, 1)$, the sole tableau fills $(p)$ with $0$'s and $(1, 0)$ with $1$, placing $R^{\star}$ strictly $\prec_{\mathsf{M}}$-before the first $0$-ribbon (since its head row and tail row strictly exceed, and its head column, tail column, and content strictly fall below, the rightmost $0$-ribbon), so every tableau in $\mathrm{SSRT}_n(\lambda, (k - 1, 1))$ is Yamanouchi and $Y_n^{\mathsf{M}} = |\mathrm{SSRT}_n| = c_{\lambda^{\star}}^{(k - 1, 1)}$. If $|\mathrm{SSRT}_n(\lambda, (k))| = 1$, then every $\lambda^{(r)} = (v_r)$ is a single row, $\mathrm{SSRT}_n(\lambda, (k - 1, 1))$ has exactly $m = |\{r : v_r \ge 1\}|$ tableaux $T_r$ (choosing which active runner $r$ gives its last box $v_r$ the label $1$), and the unique tableau in which $R^{\star}$ is $\prec_{\mathsf{M}}$-maximal is $T_{r^{\star}}$ where $r^{\star}$ maximizes the target bead $v_r n + r$: for $T_{r^{\star}}$, combining the $k - 1$ ribbons of layer $0$ with $R^{\star}$ recovers the single horizontal strip of length $k$ from $\varnothing$ to $\lambda$, so $R^{\star}$ is strictly $\prec_{\mathsf{M}}$-larger than every $0$-ribbon; for every other active runner $r \ne r^{\star}$, the $0$-ribbon $R(r^{\star}, v_{r^{\star}})$ satisfies $R^{\star} \prec_{\mathsf{M}} R(r^{\star}, v_{r^{\star}})$ across all five modes $\mathsf{M}$ (since $v_r n + r < v_{r^{\star}} n + r^{\star}$ gives strict inequality in head content, head column, and tail column, and $i_h(R(r^{\star}, v_{r^{\star}})) = 0$ while $i_h(R^{\star}) \ge 1$ and $i_t(R(r^{\star}, v_{r^{\star}})) \le i_t(R^{\star})$ with strict column increase on ties). Hence $Y_n^{\mathsf{M}} = m - 1 = |\mathrm{SSRT}_n| - 1 = c_{\lambda^{\star}}^{(k - 1, 1)}$.
+
+\emph{(4) Single-column content $\gamma = (1^k)$.} Extracting the squarefree multilinear coefficient $[x_0 x_1 \dots x_{k-1}]$ from Theorem~2.3(3) at $N = k$, a tableau $T \in \mathrm{SSRT}_n(\lambda, (1^k))$ is a standard $n$-ribbon tableau (one ribbon $R_a$ per label $a \in \{0, \dots, k - 1\}$), and a permutation of $(0, 1, \dots, k - 1)$ is Yamanouchi if and only if it is the strictly decreasing word $(k - 1, k - 2, \dots, 1, 0)$, meaning $R_{a+1} \prec_{\mathsf{M}} R_a$ for every $0 \le a < k - 1$. Meanwhile $c_{\lambda^{\star}}^{(1^k)}$ equals $1$ if $|\lambda| = k n$ and every $\lambda^{(r)} = (1^{e_r})$ is a single column (since by the dual Pieri rule $s_{(1^e)} s_{\mu}$ sums over vertical $e$-strips, so $(1^k)$ arises uniquely by stacking the single columns in order), and $0$ otherwise. If some $\lambda^{(r)}$ has $\lambda^{(r)}_0 \ge 2$, then for every $T \in \mathrm{SSRT}_n(\lambda, (1^k))$ the step $a_1$ creating cell $(0, 0)$ of $\lambda^{(r)}$ precedes the step $a_2 > a_1$ creating cell $(0, 1)$ of $\lambda^{(r)}$, and $R_{a_1} \prec_{\mathsf{M}} R_{a_2}$ across all five modes (as $b_{a_2}' = b_{a_1}' + n$ gives strictly larger content, head column, and tail column and weakly smaller head row and tail row), contradicting $R_{a_2} \prec_{\mathsf{M}} R_{a_1}$; thus $Y_n^{\mathsf{M}} = 0 = c_{\lambda^{\star}}^{(1^k)}$. When every $\lambda^{(r)} = (1^{e_r})$ is a single column, the target beads of the $k$ ribbons form the fixed $k$-element set of all slid single-column beads, strictly decreasing in insertion order for a unique standard $n$-ribbon tableau $T^{\downarrow}$ (adding the ribbons in \emph{decreasing} order of target bead $b'$), for which $R_{a+1} \prec_{\mathsf{M}} R_a$ for all $a$ across all five modes, while any other ordering has some adjacent ascent $b_a' < b_{a+1}'$ forcing $R_a \prec_{\mathsf{M}} R_{a+1}$. Thus $Y_n^{\mathsf{M}}(\lambda, (1^k)) = 1 = c_{\lambda^{\star}}^{(1^k)}$.
+\end{proof}
+
+\subsection{Complete Universality for $|\lambda| \le 3n$}
+
+\begin{corollary}[At most three ribbons; \texttt{yamanouchi\_\allowbreak{}le\_\allowbreak{}three\_\allowbreak{}ribbons\_\allowbreak{}eq}] % Corollary 3.2
+For every $n \ge 1$, every reading order $\mathsf{M}$, every empty-$n$-core partition $\lambda$ with $|\lambda| \le 3n$, and every partition $\gamma$, one has $Y_n^{\mathsf{M}}(\lambda, \gamma) = c_{\lambda^{\star}}^{\gamma}$.
+\end{corollary}
+
+\begin{proof}
+Write $|\lambda| = k n$ with $k \in \{0, 1, 2, 3\}$ (Proposition~2.2). If $|\gamma| \ne k$, both $\mathrm{SSRT}_n(\lambda, \gamma)$ and $c_{\lambda^{\star}}^{\gamma}$ vanish by degree homogeneity. If $|\gamma| = k \le 3$, then $\gamma$ must be one of the seven partitions
+\[
+\varnothing, \quad (1), \quad (2), \quad (1, 1), \quad (3), \quad (2, 1), \quad (1, 1, 1).
+\]
+
+The cases $\varnothing, (1), (2), (3)$ fall under Proposition~3.1(2); the cases $(1, 1)$ and $(1, 1, 1)$ fall under Proposition~3.1(4); and the remaining case $(2, 1)$ falls under Proposition~3.1(3) with $k = 3$.
+\end{proof}
+
+\subsection{Two Single-Row Runners Across All Ribbon Sizes and Reading Orders}
+
+Our last positive theorem is non-trivial for arbitrarily large weight $|\lambda| = (a + b) n$: it handles every pair of single-row active runners $\lambda^{(r_1)} = (a)$ and $\lambda^{(r_2)} = (b)$ ($0 \le r_1 < r_2 < n$) and every partition $\gamma$, using the Abacus Head--Tail Separation Lemma proved independently in Lemma~4.2 below.
+
+\begin{theorem}[Two single-row active runners] % Theorem 3.3
+Let $n \ge 2$, let $\mathsf{M}$ be any of the five reading orders, let $0 \le r_1 < r_2 < n$ and $a, b \ge 0$, and let $\lambda$ be an empty-$n$-core partition whose $n$-quotient satisfies $\lambda^{(r_1)} = (a)$, $\lambda^{(r_2)} = (b)$, and $\lambda^{(r)} = \varnothing$ for all $r \notin \{r_1, r_2\}$. Then for every partition $\gamma$,
+\[
+Y_n^{\mathsf{M}}(\lambda, \gamma) = c_{\lambda^{\star}}^{\gamma},
+\]
+equal to $1$ if $\ell(\gamma) \le 2$, $\gamma_0 + \gamma_1 = a + b$, and $\gamma_1 \le \min(a, b)$, and equal to $0$ otherwise.
+\end{theorem}
+
+\begin{proof}
+By Schensted's horizontal-strip Pieri rule (Proposition~4.1),
+\[
+\prod_{r=0}^{n-1} s_{\lambda^{(r)}} = s_{(a)} s_{(b)} = \sum_{j=0}^{\min(a, b)} s_{(a + b - j, j)},
+\]
+so Proposition~2.1 gives the stated formula for $c_{\lambda^{\star}}^{\gamma} \in \{0, 1\}$. Observe first that $\ell(\lambda) \le n$ (indeed $\ell(\lambda) \le 2$ whenever $a, b \ge 1$) and every intermediate shape $\sigma^{(s)}$ of any $T \in \mathrm{SSRT}_n(\lambda, \gamma)$ is also a two-single-row-runner shape with parameters $(u_1^{(s)}, u_2^{(s)})$ ascending from $(0, 0)$ to $(a, b)$, contributing ribbons $R(r_1, k)$ ($1 \le k \le a$) of label $s$ when $u_1^{(s)} < k \le u_1^{(s+1)}$ and $R(r_2, k)$ ($1 \le k \le b$) of label $s$ when $u_2^{(s)} < k \le u_2^{(s+1)}$. Specializing Lemma~4.2 to two active runners $r_1 < r_2$, all other $n - 2$ runners have $u_r^{(s)} = 0$, so for a ribbon $R(r, k)$ added in layer $s$ (with $r'$ denoting the complementary runner in $\{r_1, r_2\}$):
+\[
+i_h(r_1, k) = \mathbf{1}_{k \le u_2^{(s)}}, \qquad i_h(r_2, k) = \mathbf{1}_{k < u_1^{(s)}},
+\]
+\[
+i_t(r_1, k) = \mathbf{1}_{k - 1 \le u_2^{(s+1)}}, \qquad i_t(r_2, k) = \mathbf{1}_{k \le u_1^{(s+1)}},
+\]
+with head column $(k - 1)n + r + i_h$ and tail column $(k - 1)n + r + 1 + i_t - n$ (noting that $i_t(r_1, 1) = 1$ always since $0 \le u_2^{(s+1)}$).
+
+\emph{Uniqueness and degree bound.} Let $T \in \mathrm{SSRT}_n(\lambda, \gamma)$ be $\mathsf{M}$-Yamanouchi, and denote by $\ell_1(k)$ ($1 \le k \le a$) and $\ell_2(k)$ ($1 \le k \le b$) the weakly increasing layer labels along runners $r_1$ and $r_2$. We prove two claims simultaneously for all five modes $\mathsf{M}$:
+\begin{enumerate}
+\item \emph{At most one runner carries label $1$, and no label $s \ge 2$ occurs anywhere ($\ell(\gamma) \le 2$).} Indeed, compare the counts of $s$ and $s - 1$ ($s \ge 1$) in the terminal suffixes of $w_{\mathsf{M}}(T)$. For $\mathsf{colTail}$, $\mathsf{colHead}$, and $\mathsf{diag}$, the monotonicity of $(k - 1)n + r$ in $(k, r)$ (since $0 \le r_1 < r_2 < n$ and $i_h, i_t \in \{0, 1\}$, noting that $(k - 1)n + r_1 + 1 \le (k - 1)n + r_2$ with equality only when $r_2 = r_1 + 1$, where tie-breaking compares rows) orders the ribbons across blocks $k = 1, 2, \dots$: if $u_1^{(s)} < u_1^{(s+1)}$, set $k_0 = u_1^{(s+1)}$ (which carries label $s$ on $r_1$). In the suffix beginning at $R(r_1, k_0)$, every $(s - 1)$-ribbon on $r_1$ has $k \le u_1^{(s)} < k_0$ and lies strictly to the left of $R(r_1, k_0)$, so any compensating $(s - 1)$-ribbon must lie on $r_2$ at some $k \ge k_0$, forcing $u_2^{(s)} \ge u_1^{(s+1)} > u_1^{(s)}$; taking the rightmost block on $r_2$ of label $s$ likewise gives $u_1^{(s)} \ge u_2^{(s+1)}$ whenever $u_2^{(s)} < u_2^{(s+1)}$. Specifically, taking the suffix starting at $R(r_1, u_1^{(1)} + 1)$ (the first $1$-ribbon on $r_1$ if $u_1^{(1)} < a$): for $s = 1$, in $\mathsf{rowHead}$ a $1$-ribbon $R(r_1, k)$ with $k > u_2^{(1)}$ has $i_h = 0$ and sits to the right of all $0$-ribbons with smaller $k$, forcing $u_1^{(2)} \le u_2^{(1)}$; yet then every $0$-ribbon $R(r_2, k)$ has $i_h = 0$ and every $1$-ribbon $R(r_1, k)$ ($u_1^{(1)} < k \le u_1^{(2)}$) has $i_h = 1$, while if $u_2^{(1)} < u_2^{(2)}$ as well then $R(r_2, u_2^{(1)} + 1)$ with $u_2^{(1)} + 1 \ge u_1^{(1)} + 1$ has $i_h = 0$ and precedes at most the $0$-ribbons at $k > u_2^{(1)} + 1$, impossible since $u_1^{(1)} < u_1^{(2)} \le u_2^{(1)}$. More uniformly across all five modes:
+\begin{itemize}
+\item Fix any layer $s \ge 1$ and write $p_1 = u_1^{(s)}$, $q_1 = u_1^{(s+1)}$, $p_2 = u_2^{(s)}$, $q_2 = u_2^{(s+1)}$, $o_1 = u_1^{(s-1)}$, $o_2 = u_2^{(s-1)}$.
+\item For $\mathsf{colHead}$ and $\mathsf{diag}$: the suffix starting at $R(r_1, p_1 + 1)$ (if $p_1 < q_1$) contains all $q_1 - p_1$ ribbons of label $s$ on $r_1$ and all $q_2 - p_2$ ribbons of label $s$ on $r_2$ with $k \ge p_1 + 1$, while it contains zero $(s - 1)$-ribbons on $r_1$ and only those $(s - 1)$-ribbons on $r_2$ with $k \ge p_1 + 1$ (note when $r_2 = r_1 + 1$ and $k = p_1 + 1$, $R(r_2, p_1 + 1)$ of label $s - 1$ has $i_h = 0$ since $p_1 + 1 \ge o_1$, so its head column is $p_1 n + r_2$, whereas $R(r_1, p_1 + 1)$ has $i_h = 1$ since $p_1 + 1 \le p_2$, giving the same head column $p_1 n + r_1 + 1 = p_1 n + r_2$ and larger head row $1 > 0$, so $R(r_1, p_1 + 1) \prec_{\mathsf{colHead}} R(r_2, p_1 + 1)$ still holds, whereas for $\mathsf{diag}$ its content $p_1 n + r_1 < p_1 n + r_2$ holds unconditionally). Thus $q_1 \le p_2$ (and every $k \in (p_1, q_1]$ lies in $(o_2, p_2]$, giving $q_1 - p_1 \le p_2 - \max(o_2, p_1)$, and $p_2 < q_2$ is handled symmetrically via $R(r_2, p_2 + 1)$, which gives $q_2 < p_1$, that is, $q_2 \le p_1 - 1$). Note that $p_1 < q_1$ and $p_2 < q_2$ cannot hold simultaneously (else $p_1 < q_1 \le p_2 < q_2 < p_1$). Thus for every $s \ge 1$, the $s$-layer touches \emph{at most one} runner: either $(q_1 > p_1, q_2 = p_2)$ with $q_1 - p_1 \le p_2 - \max(o_2, p_1)$ (hence $q_1 \le p_2$), or $(q_2 > p_2, q_1 = p_1)$ with $q_2 - p_2 \le p_1 - 1 - \max(o_1, p_2)$ (in fact $q_2 \le p_1 - 1$, from the suffix starting at $R(r_2, q_2)$ giving a single $s$-ribbon requiring an $(s - 1)$-ribbon on $r_1$ at $k \ge q_2 + 1$, so $p_1 \ge q_2 + 1$). It follows immediately that $s = 2$ is always empty: if layer $1$ adds only on $r_1$ (so $o_2' = p_2 = q_2$), then layer $2$ cannot add on $r_1$ (since $p_2 - \max(p_2, q_1) = 0$) and cannot add on $r_2$ (since the suffix at $R(r_2, p_2 + 1)$ requires $q_1 \ge p_2 + 1$, contradicting $q_1 \le p_2$); symmetrically, if layer $1$ adds only on $r_2$ (so $p_1 = q_1$), then layer $2$ cannot add on $r_2$ (since $p_1 - \max(p_1, q_2) = 0$) and cannot add on $r_1$ (since $q_2 \le p_1 - 1 < p_1$). Hence $\ell(\gamma) \le 2$ ($a + b = \gamma_0 + \gamma_1$), and for $s = 1$ with $\gamma_1 > 0$, either $(u_1^{(1)}, u_2^{(1)}) = (a - \gamma_1, b)$ with $a \le b$ (giving unique split when $a \le b$) or $(u_1^{(1)}, u_2^{(1)}) = (a, b - \gamma_1)$ with $b \le a - 1$ (giving unique split when $b < a$). In the two cases $a \le b$ and $b < a$, exactly one of the two pure-runner splits satisfies the inequality, and $\gamma_1 \le \min(a, b)$ holds automatically: when $a \le b$, $\gamma_1 = a - u_1^{(1)} \le a = \min(a, b)$; when $b < a$, $\gamma_1 = b - u_2^{(1)} \le b = \min(a, b)$.
+\item For $\mathsf{colTail}$: identically, comparing tail columns $(k - 1)n + r + 1 + i_t - n$, within each block $k$ we have $R(r_1, k) \prec_{\mathsf{colTail}} R(r_2, k)$ (with careful tie-breaking at $r_2 = r_1 + 1$ using $i_t(r_1, k) = 1$ and $i_t(r_2, k)$), and between blocks $R(r_2, k) \prec_{\mathsf{colTail}} R(r_1, k + 1)$ (with tie-breaking at $r_1 = 0, r_2 = n - 1$), yielding the exact same dichotomy: $\ell(\gamma) \le 2$, and for $\gamma = (a + b - j, j)$ with $1 \le j \le \min(a, b)$, the unique $\mathsf{colTail}$-Yamanouchi split is $(a - j, b)$ when $a \le b$ and $(a, b - j)$ when $b < a$.
+\item For $\mathsf{rowHead}$: every $0$-ribbon has $i_h = 0$ (since $u^{(0)} = (0, 0)$). Any $1$-ribbon with $i_h = 0$ fails if placed to the right of too many $0$-ribbons, and more sharply, every $s$-ribbon ($s \ge 1$) with $i_h = 1$ precedes all $i_h = 0$ ribbons while all $i_h = 0$ ribbons are ordered strictly by $(k, r)$: for $s = 1$, a $1$-ribbon $R(r_1, k)$ has $i_h = 1$ iff $k \le p_2$, and a $1$-ribbon $R(r_2, k)$ has $i_h = 1$ iff $k < p_1$. Consequently, no $1$-ribbon may have $i_h = 0$ on both runners, and checking the suffix at the leftmost $i_h = 0$ ribbon of label $1$ forces the exact same condition $q_1 \le p_2$ (if $p_1 < q_1$) and $q_2 \le p_1 - 1$ (if $p_2 < q_2$), which likewise rules out all $s \ge 2$ (as every $(s - 1)$-ribbon already has $i_h = 1$, so any $s$-ribbon would also need $i_h = 1$ and sit to the left of equally many $(s - 1)$-ribbons in row $1$, impossible since $q_1 \le p_2$ and $q_2 < p_1$) and isolates the very same unique split $(a - j, b)$ (for $a \le b$) or $(a, b - j)$ (for $b < a$).
+\item For $\mathsf{rowTail}$: for a two-runner step $p \to q$, $R(r_1, k)$ has $i_t = 1$ iff $k - 1 \le q_2$, and $R(r_2, k)$ has $i_t = 1$ iff $k \le q_1$. Applying the suffix test at the leftmost $i_t = 0$ ribbon of each layer $s \ge 1$ and then within row $i_t = 1$ again forces $\ell(\gamma) \le 2$, $j \le \min(a, b)$, and singles out a \emph{unique} split $(u_1^{(1)}, u_2^{(1)})$ for every $1 \le j \le \min(a, b)$: namely $(a - j, b)$ when $a \le b + 1$ (so $q_1 = a \le b + 1 = q_2 + 1$ puts every $1$-ribbon on $r_1$ in row $i_t = 1$, while $p_1 = a - j$ gives exactly $b - \max(b - j, p_1 - 1)$ compensating $0$-ribbons in row $0$ and the right half of row $1$) and $(a, b - j)$ when $b + 1 < a$ (so $b \le a - 2 < a$ puts every $1$-ribbon on $r_2$ in row $i_t = 1$ while the last $a - (b - j + 1) \ge j$ ribbons of label $0$ on $r_1$ lie strictly in row $i_t = 0$, after every $1$-ribbon).
+\end{itemize}
+\item \emph{Existence.} When $j = 0$, $\gamma = (a + b)$ is handled by Proposition~3.1(2). When $1 \le j \le \min(a, b)$, the single candidate split constructed above satisfies $0 \le u_1^{(1)} \le a$, $0 \le u_2^{(1)} \le b$, and $u_1^{(1)} + u_2^{(1)} = a + b - j$, so by Theorem~2.3(2) it defines a valid tableau $T^{\star} \in \mathrm{SSRT}_n(\lambda, (a + b - j, j))$, and every suffix of $w_{\mathsf{M}}(T^{\star})$ has at least as many $0$'s as $1$'s (for $\mathsf{colTail}$, $\mathsf{colHead}$, $\mathsf{diag}$, each $1$-ribbon $R(r_1, k)$ with $a - j < k \le a \le b$ is paired with the distinct $0$-ribbon $R(r_2, k)$ strictly to its right, and when $b < a$ each $1$-ribbon $R(r_2, k)$ with $b - j < k \le b < a$ is paired with the distinct $0$-ribbon $R(r_1, k + 1)$ strictly to its right; for $\mathsf{rowHead}$, all $j$ ribbons of label $1$ have $i_h = 1$ while all $a + b - j \ge j$ ribbons of label $0$ have $i_h = 0$, making $w_{\mathsf{rowHead}}(T^{\star}) = 1^j 0^{a+b-j}$; for $\mathsf{rowTail}$, all $j$ ribbons of label $1$ have $i_t = 1$ and lie strictly to the left of at least $j$ ribbons of label $0$ having either $i_t = 0$ or $i_t = 1$ with larger tail column). Thus $Y_n^{\mathsf{M}}(\lambda, (a + b - j, j)) = 1 = c_{\lambda^{\star}}^{(a + b - j, j)}$.
+\end{enumerate}
+\end{proof}
+
+\section{Abacus Head--Tail Separation and Parametric Three-Runner Analysis}
+
+\subsection{Schensted Row-Insertion Pieri Rule and Three-Row Products}
+
+To evaluate Littlewood--Richardson coefficients of products of single-row Schur polynomials directly from our monomial definition of $s_{\mu}$ without invoking external representation theory, we prove the general horizontal-strip Pieri rule via iterated Schensted row insertion~\cite{ref3,ref11,ref12}.
+
+\begin{proposition}[Horizontal-strip Pieri rule and three-factor single-row multiplicities; explicit private lemmas in \texttt{Mathoverflow414606.lean}] % Proposition 4.1
+For every partition $\mu$, every $d \ge 0$, and every $N \ge 0$,
+\[
+s_{\mu}(x_0, \dots, x_{N-1}) \, s_{(d)}(x_0, \dots, x_{N-1}) = \sum_{\nu} s_{\nu}(x_0, \dots, x_{N-1}),
+\]
+summed over the finite set of partitions $\nu \supseteq \mu$ such that $\nu / \mu$ is a horizontal strip with $|\nu| - |\mu| = d$. Consequently:
+\begin{enumerate}
+\item For all $a, b \ge 0$, $s_{(a)} s_{(b)} = \sum_{j=0}^{\min(a, b)} s_{(a + b - j, j)}$.
+\item For all $m \ge 1$ and $q_0 \ge m$, and every two-row partition $\gamma = (\gamma_0, \gamma_1)$ with $\gamma_0 + \gamma_1 = q_0 + 2m$ and $\gamma_0 \ge q_0 + m - 1$ (in particular $\gamma = (2m, m + 1)$ for $(q_0, m) = (m + 1, m)$ and $\gamma = (2m - 1, m + 1)$ for $(q_0, m) = (m, m)$ with $m \ge 2$), the coefficient of $s_{\gamma}$ in $s_{(q_0)} s_{(m)} s_{(m)}$ is
+\[
+c_{(q_0), (m), (m)}^{(\gamma_0, \gamma_1)} = \bigl|\{j \in \{0, \dots, m\} : j \le \gamma_1 \le q_0 + m - j \le \gamma_0\}\bigr|,
+\]
+yielding $c_{(m + 1), (m), (m)}^{(2m, m + 1)} = m$ for all $m \ge 1$ and $c_{(m), (m), (m)}^{(2m - 1, m + 1)} = m - 1$ for all $m \ge 2$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+A tableau in $\mathrm{SSYT}_N((d))$ is uniquely a weakly increasing word $x_0' \le x_1' \le \dots \le x_{d-1}'$ in $\{0, \dots, N - 1\}$. Inserting $x_0', \dots, x_{d-1}'$ successively into $T \in \mathrm{SSYT}_N(\mu)$ by Schensted row insertion---at each row $r$, if $x$ is at least every entry of row $r$, append $x$ at the end of row $r$ and halt; otherwise replace the leftmost entry $y > x$ of row $r$ by $x$ and recursively insert $y$ into row $r + 1$---preserves the semistandard inequalities and the monomial weight. By Fulton's row-bumping lemma~\cite[Section~1.1]{ref3}, inserting $x' \ge x$ produces a bumping path lying strictly to the right of the previous bumping path in every shared row and terminating at a new corner $(r', c')$ with $r' \le r$ and $c' > c$. Thus the $d$ added corners move strictly rightward in column and weakly upward in row, so the final shape $\nu$ satisfies $|\nu| - |\mu| = d$ and $\nu / \mu$ is a horizontal strip (no two new boxes in the same column). To invert, choose the topmost row $r^{\star}$ with $\nu_{r^{\star}} > \mu_{r^{\star}}$ (so $(r^{\star}, \nu_{r^{\star}} - 1)$ is the rightmost new box, hence the last corner created), and reverse-bump its entry upward through rows $r^{\star} - 1, \dots, 0$ (replacing the rightmost entry strictly smaller than the carried value); the recovered last letter is at least the previous recovered letter, giving a weight-preserving bijection between $\mathrm{SSYT}_N(\mu) \times \mathrm{SSYT}_N((d))$ and $\bigsqcup_{\nu / \mu \text{ horiz. } d\text{-strip}} \mathrm{SSYT}_N(\nu)$.
+
+Applying the formula to $\mu = (a)$ and $d = b$ gives the horizontal $b$-strips $\nu = (a + b - j, j)$ for $0 \le j \le \min(a, b)$ (since $\nu_1 \le \mu_0 = a$ and $\nu_2 \le \mu_1 = 0$). Multiplying $s_{(q_0)} s_{(m)} = \sum_{j=0}^{m} s_{(q_0 + m - j, j)}$ by $s_{(m)}$ sums over all $\gamma$ such that $\gamma / (q_0 + m - j, j)$ is a horizontal $m$-strip, characterized for two-row $\gamma = (\gamma_0, \gamma_1)$ with $\gamma_0 + \gamma_1 = q_0 + 2m$ by the interlacing inequalities $\gamma_0 \ge q_0 + m - j \ge \gamma_1 \ge j$. For $q_0 = m + 1$ and $(\gamma_0, \gamma_1) = (2m, m + 1)$, this becomes $2m \ge 2m + 1 - j \ge m + 1 \ge j$, that is, $1 \le j \le m$ (exact count $m$). For $q_0 = m \ge 2$ and $(\gamma_0, \gamma_1) = (2m - 1, m + 1)$, this becomes $2m - 1 \ge 2m - j \ge m + 1 \ge j$, that is, $1 \le j \le m - 1$ (exact count $m - 1$).
+\end{proof}
+
+\subsection{The Abacus Head--Tail Separation Lemma}
+
+Consider any tuple $u : \{0, \dots, n - 1\} \to \mathbb{N}$ ($n \ge 1$). The $n$-element set $B(u) = \{u_r n + r : 0 \le r < n\}$ consists of $n$ pairwise distinct nonnegative integers (distinguished modulo $n$), so it is the length-$n$ $\beta$-set $B_n(\mu(u))$ of a unique partition $\mu(u)$ of length at most $n$. Since $Q_{n, n}(\mu(u); r) = \{u_r\} = B_1((u_r))$, Proposition~2.2 implies that $\mu(u)$ has empty $n$-core, $n$-quotient $\mu(u)^{(r)} = (u_r)$ ($0 \le r < n$), and weight $|\mu(u)| = n \sum_{r=0}^{n-1} u_r$. For example:
+\begin{itemize}
+\item For the three-row rectangle $\mu_{n, m} = (m n, m n, m n)$ ($n \ge 3$, $m \ge 1$) of weight $3 m n$, the length-$n$ $\beta$-set is
+\[
+B_n(\mu_{n, m}) = \bigl\{(m + 1)n - 1, \, (m + 1)n - 2, \, (m + 1)n - 3\bigr\} \cup \{r : 0 \le r < n - 3\},
+\]
+corresponding to $u_{n-3} = u_{n-2} = u_{n-1} = m$ and $u_r = 0$ for $0 \le r < n - 3$.
+\item For the extinction shape $\lambda_{n, m} = ((m + 1)n - 2, m n + 1, m n + 1)$ ($n \ge 3$, $m \ge 1$) of weight $(3m + 1)n$, the length-$n$ $\beta$-set is
+\[
+B_n(\lambda_{n, m}) = \bigl\{(m + 2)n - 3, \, (m + 1)n - 1, \, (m + 1)n - 2\bigr\} \cup \{r : 0 \le r < n - 3\},
+\]
+corresponding to $u_{n-3} = m + 1$, $u_{n-2} = u_{n-1} = m$, and $u_r = 0$ for $0 \le r < n - 3$. When $n = 3$, this specializes to the three-row rectangle $\lambda_{3, m} = (3m + 1, 3m + 1, 3m + 1)$ (in particular $\lambda_{3, 1} = (4, 4, 4)$).
+\end{itemize}
+
+Because $L(\lambda) = (\lfloor 3/n \rfloor + 1) n$ equals $2n = 6$ for $n = 3$ and $n$ for $n \ge 4$, the difference $L(\lambda) - n \in \{0, n\}$ is a multiple of $n$ and leaves residue classes modulo $n$ invariant; hence for every $n \ge 3$ the canonical $n$-quotients satisfy $\lambda_{n, m}^{(n-3)} = (m + 1)$, $\lambda_{n, m}^{(n-2)} = \lambda_{n, m}^{(n-1)} = (m)$, and $\mu_{n, m}^{(n-3)} = \mu_{n, m}^{(n-2)} = \mu_{n, m}^{(n-1)} = (m)$, with all remaining runners $0 \le r < n - 3$ equal to $\varnothing$.
+
+\begin{lemma}[Abacus Head--Tail Separation Lemma] % Lemma 4.2
+Let $n \ge 1$, let $u, v : \{0, \dots, n - 1\} \to \mathbb{N}$ satisfy $u_r \le v_r$ for all $r$, and let $\mathrm{tiles}$ be a horizontal $n$-ribbon strip from $\mu(u)$ to $\mu(v)$. Set $\mathcal{I}(u, v) = \{(r, k) : 0 \le r < n, \, u_r < k \le v_r\}$, and for $(r, k) \in \mathcal{I}(u, v)$ define
+\[
+i_h(r, k) = \bigl|\{r' < r : k < u_{r'}\}\bigr| + \bigl|\{r' > r : k \le u_{r'}\}\bigr|,
+\]
+\[
+i_t(r, k) = \bigl|\{r' < r : k \le v_{r'}\}\bigr| + \bigl|\{r' > r : k - 1 \le v_{r'}\}\bigr|.
+\]
+Then $\mathrm{tiles}$ has distinct entries indexed bijectively by $(r, k) \in \mathcal{I}(u, v)$ (sorted in strictly increasing order of $k n + r$), and for each $(r, k) \in \mathcal{I}(u, v)$ the corresponding $n$-ribbon $R(r, k)$ has head and tail
+\[
+h(R(r, k)) = \bigl(i_h(r, k), \, (k - 1)n + r + i_h(r, k)\bigr),
+\]
+\[
+t(R(r, k)) = \bigl(i_t(r, k), \, (k - 1)n + r + 1 + i_t(r, k) - n\bigr),
+\]
+\end{lemma}
+
+\begin{proof}
+Sort the target beads $\{k n + r : (r, k) \in \mathcal{I}(u, v)\}$ into strictly increasing order $b_0' < b_1' < \dots < b_{M-1}'$ (where $M = |\mathcal{I}(u, v)|$), and for $0 \le s \le M$ define the intermediate vector $w^{(s)}$ by setting, when $b_s' = k n + r$,
+\[
+w^{(s)}_{r'} = \min\bigl(v_{r'}, \, \max(u_{r'}, k - \mathbf{1}_{r \le r'})\bigr),
+\]
+with $w^{(M)} = v$. Then $w^{(0)} = u$, and passing from $s$ to $s + 1$ where $b_s' = k n + r$ leaves every runner $r' \ne r$ unchanged while advancing $w^{(s)}_r = k - 1$ to $w^{(s+1)}_r = k$. Hence $B_n(\mu(w^{(s+1)}))$ is obtained from $B_n(\mu(w^{(s)}))$ by sliding the single bead $b_s = (k - 1)n + r$ to $b_s' = k n + r$, adding an $n$-ribbon $R_s$. By the head--tail formula of Section~2.1 at $L = n$:
+\begin{itemize}
+\item The head row of $R_s$ is the number of runners $r' \ne r$ with $w^{(s)}_{r'} n + r' > k n + r$.
+\begin{itemize}
+\item For $r' < r$, $w^{(s)}_{r'} n + r' > k n + r \iff w^{(s)}_{r'} \ge k + 1$. Since $w^{(s)}_{r'} = \min(v_{r'}, \max(u_{r'}, k))$ and $\max(u_{r'}, k) \ge k + 1 \iff u_{r'} > k$ (which automatically implies $v_{r'} \ge u_{r'} > k$), this holds if and only if $k < u_{r'}$.
+\item For $r' > r$, $w^{(s)}_{r'} n + r' > k n + r \iff w^{(s)}_{r'} \ge k$. Since $w^{(s)}_{r'} = \min(v_{r'}, \max(u_{r'}, k - 1))$ and $\max(u_{r'}, k - 1) \ge k \iff u_{r'} \ge k$ (again implying $v_{r'} \ge u_{r'} \ge k$), this holds if and only if $k \le u_{r'}$.
+\end{itemize}
+
+  Thus the head row equals $i_h(r, k)$ (with all dependence on $v$ cancelling completely), and since $\lambda_{i_0} = (k n + r) - (n - 1 - i_h(r, k))$, the head column is $\lambda_{i_0} - 1 = (k - 1)n + r + i_h(r, k)$.
+\item The tail row of $R_s$ is the number of runners $r' \ne r$ with $w^{(s+1)}_{r'} n + r' > (k - 1)n + r$ (note $w^{(s+1)}_{r'} = w^{(s)}_{r'}$ for $r' \ne r$).
+\begin{itemize}
+\item For $r' < r$, $w^{(s)}_{r'} n + r' > (k - 1)n + r \iff w^{(s)}_{r'} \ge k$. Since $\max(u_{r'}, k) \ge k$ always holds, $\min(v_{r'}, \max(u_{r'}, k)) \ge k \iff v_{r'} \ge k$.
+\item For $r' > r$, $w^{(s)}_{r'} n + r' > (k - 1)n + r \iff w^{(s)}_{r'} \ge k - 1$. Since $\max(u_{r'}, k - 1) \ge k - 1$ always holds, $\min(v_{r'}, \max(u_{r'}, k - 1)) \ge k - 1 \iff v_{r'} \ge k - 1$.
+\end{itemize}
+
+  Thus the tail row equals $i_t(r, k)$ (with all dependence on $u$ cancelling completely), and since $\mu_{i_1} = ((k - 1)n + r) - (n - 1 - i_t(r, k))$, the tail column is $(k - 1)n + r + 1 + i_t(r, k) - n$, which equals $(k - 2)n + r + 1 + i_t(r, k)$ for $k \ge 2$ and $r + 1 + i_t(r, 1) - n \ge 0$ for $k = 1$ (because all $n - 1 - r$ runners $r' > r$ satisfy $v_{r'} \ge 0$, giving $i_t(r, 1) \ge n - 1 - r$).
+\end{itemize}
+
+Finally, since $b_0' < b_1' < \dots < b_{M-1}'$, the successive heads advance weakly upward and strictly rightward as in Theorem~2.3(2), forming a valid horizontal $n$-ribbon strip from $\mu(u)$ to $\mu(v)$. By Theorem~2.3(1), $\mathrm{tiles}$ coincides with $(R_0, \dots, R_{M-1})$.
+\end{proof}
+
+Note that in Theorem~1.3(2) and Theorem~1.4, when $k = 1$ and $r \in \{n - 3, n - 2, n - 1\}$ with $v_{n-3}, v_{n-2}, v_{n-1} \ge 1$ and $v_{r'} = 0$ for $r' < n - 3$, the inactive runners $r' < n - 3$ contribute $0$ to both $i_h(r, k)$ and $i_t(r, k)$ for every $k \ge 1$, while for $r_i = n - 3 + i$ ($i \in \{0, 1, 2\}$) the quantity $(k - 1)n + r_i + 1 + i_t(r_i, k) - n = (k - 1)n + i_t(r_i, k) + i - 2$ equals $i \in \{0, 1, 2\}$ at $k = 1$, because $i_t(r_i, 1) = |\{j < i : v_{r_j} \ge 1\}| + |\{j > i : v_{r_j} \ge 0\}| = i + (2 - i) = 2$. All inactive runners $0 \le r' < n - 3$ drop out completely, shifting every ribbon horizontally by $(k - 1)n$ without altering a single row index in $\{0, 1, 2\}$ or a single pairwise comparison under any of the five reading orders $\mathsf{M}$.
+
+\subsection{Unified Three-Runner Parametric Evaluation: Proof of Theorem~1.4}
+
+\begin{proof}[Proof of Theorem~1.4]
+Fix $n \ge 3$, $\varepsilon \in \{0, 1\}$, and $m \ge 1$ with $m + \varepsilon \ge 2$ (so $m \ge 1$ for $\varepsilon = 1$ and $m \ge 2$ for $\varepsilon = 0$). Set active runners $(r_0, r_1, r_2) = (n - 3, n - 2, n - 1)$, final single-row parameters $(v_0, v_1, v_2) = (m + \varepsilon, m, m)$ (with $v_r = 0$ for $r < n - 3$), and two-row content $\gamma = (\gamma_0, \gamma_1) = (2m - 1 + \varepsilon, m + 1)$. Then:
+\begin{itemize}
+\item For $\varepsilon = 0$ ($m \ge 2$), $\mu(v) = \mu_{n, m} = (m n, m n, m n)$ of weight $3 m n$ and $\gamma = (2m - 1, m + 1)$, with $c_{\mu(v)^{\star}}^{\gamma} = m - 1$ by Proposition~4.1(2) (as the product $\prod_r s_{\mu(v)^{(r)}} = s_{(m)}^3$ is symmetric in the runners).
+\item For $\varepsilon = 1$ ($m \ge 1$), $\mu(v) = \lambda_{n, m} = ((m + 1)n - 2, m n + 1, m n + 1)$ of weight $(3m + 1)n$ and $\gamma = (2m, m + 1)$, with $c_{\mu(v)^{\star}}^{\gamma} = m$ by Proposition~4.1(2) (and at $m = 1$, $\lambda_{n, 1} = \lambda_n = (2n - 2, n + 1, n + 1)$ of weight $4n$ and $\gamma = (2, 2)$, with $c = 1$).
+\end{itemize}
+
+Note also that our definitions of $\lambda_n = (2n - 2, n + 1, n + 1)$ and $\lambda_{n, m} = ((m + 1)n - 2, m n + 1, m n + 1)$ carry active runners $(n - 3, n - 2, n - 1)$ with quotient $((m + 1), (m), (m))$ (equal to $(0, 1, 2)$ for $n = 3$, and for $n \ge 4$ placed on runners $n - 3, n - 2, n - 1$ because $L(\lambda_{n, m}) = n$, as stated in Section~4.2 and verified in \texttt{unbounded\_\allowbreak{}col\_\allowbreak{}extinction\_\allowbreak{}all\_\allowbreak{}ge\_\allowbreak{}three} and \texttt{minimal\_\allowbreak{}col\_\allowbreak{}counterexample\_\allowbreak{}all\_\allowbreak{}ge\_\allowbreak{}three}).
+
+\emph{Step 1: Exact cardinality of $\mathrm{SSRT}_n(\mu(v), \gamma)$.} By Theorem~2.3(1)--(2), a tableau $T \in \mathrm{SSRT}_n(\mu(v), \gamma)$ is uniquely determined by its intermediate shape $\sigma^{(1)} = \mu(a)$, where $a = (a_0, a_1, a_2)$ ranges over the finite set
+\[
+\mathcal{T}_{m, \varepsilon} = \bigl\{a \in \mathbb{N}^3 : a_0 \le m + \varepsilon, \, a_1, a_2 \le m, \, a_0 + a_1 + a_2 = 2m - 1 + \varepsilon\bigr\}.
+\]
+
+Setting $d_0 = m + \varepsilon - a_0$, $d_1 = m - a_1$, $d_2 = m - a_2$ (the numbers of $1$-labeled ribbons on the three runners), the map $a \mapsto (d_0, d_1, d_2)$ is a bijection from $\mathcal{T}_{m, \varepsilon}$ onto
+\[
+\mathcal{D}_{m, \varepsilon} = \bigl\{d \in \mathbb{N}^3 : d_0 \le m + \varepsilon, \, d_1, d_2 \le m, \, d_0 + d_1 + d_2 = m + 1\bigr\}.
+\]
+
+The unrestricted simplex $\{d \in \mathbb{N}^3 : d_0 + d_1 + d_2 = m + 1\}$ has cardinality $\binom{m + 3}{2} = (m + 3)(m + 2)/2$. Within it, the violations of $(d_0 \le m + \varepsilon, d_1 \le m, d_2 \le m)$ are solely $(0, m + 1, 0)$ and $(0, 0, m + 1)$ when $\varepsilon = 1$, and additionally $(m + 1, 0, 0)$ when $\varepsilon = 0$. Hence
+\[
+|\mathrm{SSRT}_n(\mu(v), \gamma)| = |\mathcal{D}_{m, \varepsilon}| = \frac{(m + 3)(m + 2)}{2} - (3 - \varepsilon).
+\]
+
+For each $d = (d_0, d_1, d_2) \in \mathcal{D}_{m, \varepsilon}$ (with $a_i = v_i - d_i$), the $3m + \varepsilon$ ribbons of $T_d$ are indexed by $\mathcal{A} = \{(i, k) : i \in \{0, 1, 2\}, \, 1 \le k \le v_i\}$, carrying label $0$ for $1 \le k \le a_i$ and label $1$ for $a_i < k \le v_i$. By Lemma~4.2, their exact head and tail coordinates are:
+\begin{itemize}
+\item For a $0$-ribbon $(i, k)$ ($1 \le k \le a_i$, from $0 \to a$):
+\[
+h(i, k) = \bigl(0, \, k n - 3 + i\bigr), \qquad i_t(i, k) = |\{j < i : k \le a_j\}| + |\{j > i : k - 1 \le a_j\}|,
+\]
+\[
+j_t(i, k) = (k - 1)n - 2 + i + i_t(i, k).
+\]
+\item For a $1$-ribbon $(i, k)$ ($a_i < k \le v_i$, from $a \to v$):
+\[
+i_h(i, k) = |\{j < i : k < a_j\}| + |\{j > i : k \le a_j\}|, \qquad j_h(i, k) = k n - 3 + i + i_h(i, k),
+\]
+\[
+i_t(i, k) = |\{j < i : k \le v_j\}| + |\{j > i : k - 1 \le v_j\}|, \qquad j_t(i, k) = (k - 1)n - 2 + i + i_t(i, k).
+\]
+\item For every ribbon $(i, k) \in \mathcal{A}$ (regardless of label), the head content is $j_h(i, k) - i_h(i, k) = k n - 3 + i$, strictly ordered lexicographically by $(k, i)$.
+\end{itemize}
+
+Furthermore, a two-letter word is Yamanouchi if and only if for every $(i_0, k_0) \in \mathcal{A}$ (equivalently, every $1$-ribbon), the right set $\mathcal{R}_{\mathsf{M}}(i_0, k_0) = \{(i, k) \in \mathcal{A} : (i, k) = (i_0, k_0) \text{ or } R(i_0, k_0) \prec_{\mathsf{M}} R(i, k)\}$ contains at least as many $0$-ribbons as $1$-ribbons.
+
+\emph{Step 2: Complete extinction for $\mathsf{diag}$, $\mathsf{colHead}$, and $\mathsf{colTail}$.} Fix any $a \in \mathcal{T}_{m, \varepsilon}$ and suppose $T_d$ is $\mathsf{M}$-Yamanouchi for $\mathsf{M} \in \{\mathsf{diag}, \mathsf{colHead}, \mathsf{colTail}\}$.
+\begin{itemize}
+\item \emph{Diagonal reading $\mathsf{diag}$.} Since $j_h - i_h = k n - 3 + i$ increases strictly with $(k, i)$, the suffix starting at $(i_0, k_0)$ is simply $\{(i, k) \in \mathcal{A} : k > k_0 \text{ or } (k = k_0 \text{ and } i \ge i_0)\}$. Consider the terminal block:
+\begin{itemize}
+\item If $\varepsilon = 1$, test $(0, m + 1)$: it is the unique maximum of $\mathcal{A}$, so $a_0$ must equal $m + 1$ (otherwise $(0, m + 1)$ is a trailing $1$ with no $0$ to its right). Then $a_1 + a_2 = 2m - (m + 1) = m - 1$, so $M = \max(a_1, a_2) \le m - 1 < m$ and $m - M \ge 1$. Taking the suffix from $(1, M + 1)$ yields $2(m - M)$ ribbons of label $1$ (all $(1, k)$ and $(2, k)$ with $M + 1 \le k \le m$) against only $m - M$ ribbons of label $0$ (namely $(0, k)$ with $M + 2 \le k \le m + 1$), contradicting $2(m - M) \le m - M$. Thus $Y_n^{\mathsf{diag}} = 0$ for $\varepsilon = 1$.
+\item If $\varepsilon = 0$, the suffix at $(2, m)$ forces $a_2 = m$ (else trailing $1$), so $a_0 + a_1 = m - 1$, giving $\max(a_0, a_1) \le m - 1 < m$. Taking the suffix at $(0, \max(a_0, a_1) + 1)$ gives $2(m - \max(a_0, a_1))$ ribbons of label $1$ (on runners $0, 1$) and only $m - \max(a_0, a_1)$ ribbons of label $0$ (on runner $2$), a contradiction since $m - \max(a_0, a_1) \ge 1$. Thus $Y_n^{\mathsf{diag}} = 0$ for $\varepsilon = 0$.
+\end{itemize}
+\item \emph{Column-head reading $\mathsf{colHead}$.} Since $i_h = 0$ for every $0$-ribbon and $i_h \in \{0, 1, 2\}$ for every $1$-ribbon, observe that for any $1$-ribbon $(i_0, k_0)$ and any $0$-ribbon $(i, k)$, if $k < k_0$, or if $k = k_0$ and $i \le i_0$, then $j_h(i, k) = k n - 3 + i \le k_0 n - 3 + i_0 \le j_h(i_0, k_0)$ (with strict row inequality $i_h(i, k) = 0 < i_h(i_0, k_0)$ excluded in the wrong direction only when $j_h(i, k) = j_h(i_0, k_0)$, which forces $i_h(i_0, k_0) = 0$ and $(i, k) = (i_0, k_0)$, impossible). Thus every $0$-ribbon in $\mathcal{R}_{\mathsf{colHead}}(i_0, k_0)$ satisfies $k > k_0$, or $k = k_0$ and $i > i_0$ (the exact same candidate set as for $\mathsf{diag}$, or smaller when $i_h(i_0, k_0) \ge 1$). Meanwhile, at the terminal cell:
+\begin{itemize}
+\item For $\varepsilon = 1$: if $a_0 < m + 1$, then $(0, m + 1)$ has $i_h(0, m + 1) = 0$ (since $a_1, a_2 \le m < m + 1$) and $j_h = (m + 1)n - 3$, strictly exceeding every $0$-ribbon's $j_h \le m n - 1$ (as $n \ge 3$), contradiction. Hence $a_0 = m + 1$ and $a_1 + a_2 = m - 1$, so $M = \max(a_1, a_2) \le m - 1$. Test $(i_{\star}, M + 1)$ choosing between $(1, M + 1)$ and $(2, M + 1)$: both are $1$-ribbons; $(1, M + 1)$ has $i_h(1, M + 1) = \mathbf{1}_{M + 1 < m + 1} + 0 = \mathbf{1}_{M \le m - 2}$ (since $a_2 \le M < M + 1$) and $(2, M + 1)$ has $i_h(2, M + 1) = \mathbf{1}_{M \le m - 2} + 0$, so $j_h(1, M + 1) < j_h(2, M + 1) \le (M + 1)n$, and every $1$-ribbon on runners $1, 2$ at $k \ge M + 1$ lies in $\mathcal{R}_{\mathsf{colHead}}(1, M + 1)$ (giving $2(m - M)$ ribbons of label $1$), whereas the only $0$-ribbons with $k > M + 1$ (or $k = M + 1, i > 1$, none) are $(0, M + 2), \dots, (0, m + 1)$, numbering $m - M < 2(m - M)$, contradiction.
+\item For $\varepsilon = 0$: if $a_2 < m$, $(2, m)$ has $i_h(2, m) = 0$ (as $a_0, a_1 \le m$) and $j_h = m n - 1$, strictly maximal among all $0$-ribbons, contradiction. Thus $a_2 = m$, $a_0 + a_1 = m - 1$, and $M = \max(a_0, a_1) \le m - 1$. At $(0, M + 1)$, we have $i_h(0, M + 1) = \mathbf{1}_{M + 1 \le m} = 1$ (since $a_1 \le M < M + 1$ and $a_2 = m \ge M + 1$) and $i_h(1, M + 1) = 1$, so $j_h(0, M + 1) = (M + 1)n - 2 < (M + 1)n - 1 = j_h(1, M + 1)$, giving all $2(m - M)$ ribbons of label $1$ on runners $0, 1$ at $k \ge M + 1$, against only the $m - M$ ribbons of label $0$ on runner $2$ at $k \ge M + 1$ (namely $(2, M + 1), \dots, (2, m)$, each of size $1$ per block), contradiction since $2(m - M) > m - M$. Hence $Y_n^{\mathsf{colHead}} = 0$.
+\end{itemize}
+\item \emph{Column-tail reading $\mathsf{colTail}$.} For every $1$-ribbon $(i, k)$ with $1 \le k \le m$, $i_t(i, k) = 2$, so $j_t(i, k) = (k - 1)n + i$; for $\varepsilon = 1$ and $(0, m + 1)$, $i_t(0, m + 1) = 2$ as well (since $v_1 = v_2 = m = k - 1$), giving $j_t(0, m + 1) = m n$. For every $0$-ribbon $(i, k)$, $i_t(i, k) \le 2$, so $j_t(i, k) \le (k - 1)n + i$.
+\begin{itemize}
+\item If $\varepsilon = 1$: if $a_0 < m + 1$, $(0, m + 1)$ has $j_t = m n$, exceeding every $0$-ribbon (since all $0$-ribbons have $k \le m$ and $j_t \le (m - 1)n + 2 < m n$ for $n \ge 3$), contradiction. Hence $a_0 = m + 1$, $a_1 + a_2 = m - 1$, and $M = \max(a_1, a_2) \le m - 1$. The suffix from $(1, M + 1)$ (with $j_t = M n + 1$, $i_t = 2$) contains all $2(m - M)$ ribbons of label $1$ on runners $1, 2$ at $k \ge M + 1$, and among $0$-ribbons contains only $(0, M + 2), \dots, (0, m + 1)$ (since $(0, M + 1)$ has $j_t \le M n < M n + 1$ and all $0$-ribbons on runners $1, 2$ have $k \le M$ and $j_t \le (M - 1)n + 2 < M n + 1$), giving $m - M < 2(m - M)$, contradiction.
+\item If $\varepsilon = 0$: if $a_2 < m$, $(2, m)$ has $j_t = (m - 1)n + 2$ and $i_t = 2$, strictly exceeding every $0$-ribbon (any $0$-ribbon has $k \le m$ and $i \le 1$ when $k = m$, so $j_t \le (m - 1)n + 1$), contradiction. Hence $a_2 = m$, $a_0 + a_1 = m - 1$, and $M = \max(a_0, a_1) \le m - 1$. The suffix from $(0, M + 1)$ (with $j_t = M n$, $i_t = 2$) contains all $2(m - M)$ ribbons of label $1$ on runners $0, 1$ at $k \ge M + 1$, and among $0$-ribbons contains at most $(2, M + 1), \dots, (2, m)$ (numbering $m - M < 2(m - M)$), contradiction. Hence $Y_n^{\mathsf{colTail}} = 0$.
+\end{itemize}
+\end{itemize}
+
+Notice how transparent and three-line-short that argument is once Lemma~4.2 decouples the coordinates, and note that for $n = 3$ it covers all $m \ge 1$ because $(m - 1)n + 2 = 3m - 1 < 3m = m n$ holds with equality-minus-$1$ starting at $n = 3$ (whereas for $n = 2$ one can have $(m - 1) \cdot 2 + 2 = 2m$, and three active runners do not exist at all).
+
+\emph{Step 3: Exact linear count $Y_n^{\mathsf{rowHead}} = m$.} Every $0$-ribbon has $i_h = 0$ and therefore appears to the right of every $1$-ribbon with $i_h \in \{1, 2\}$. The exact $\mathsf{rowHead}$-Yamanouchi locus consists of $m$ triples in each case:
+\begin{itemize}
+\item For $\varepsilon = 1$ ($m \ge 1$), $T_d$ is $\mathsf{rowHead}$-Yamanouchi if and only if $d_0 = 0$ (leaving $d = (0, d_1, m + 1 - d_1)$ with $1 \le d_1 \le m$, exactly $m$ tableaux). Necessity is immediate: if $d_0 \ge 1$, then $(0, m + 1)$ is a $1$-ribbon with $i_h(0, m + 1) = 0$ (as $a_1, a_2 \le m$) and $j_h = (m + 1)n - 3$, strictly to the right of every $0$-ribbon. Conversely, if $d_0 = 0$, then $a_0 = m + 1$, so every $1$-ribbon $(i, k)$ has $i \in \{1, 2\}$ and $k \le m < a_0$, hence $i_h(i, k) \ge 1$; the reading word places all $m + 1$ letters $1$ before all $2m$ letters $0$ and is Yamanouchi since $m + 1 \le 2m$.
+\item For $\varepsilon = 0$ ($m \ge 2$), $T_d$ is $\mathsf{rowHead}$-Yamanouchi if and only if $d_2 = 0$ (leaving $d = (d_0, m + 1 - d_0, 0)$ with $1 \le d_0 \le m$, again exactly $m$ tableaux). Necessity follows from $(2, m)$: if $d_2 \ge 1$, then $(2, m)$ is a $1$-ribbon with $i_h(2, m) = 0$ (as $a_0, a_1 \le m$ are not strictly above $m$) and $j_h = m n - 1$, strictly exceeding every $0$-ribbon. Conversely, if $d_2 = 0$, then $a_2 = m$, so every $1$-ribbon $(i, k)$ has $i \in \{0, 1\}$ and $k \le m = a_2$ with $2 > i$, giving $i_h(i, k) \ge 1$; the reading word places all $m + 1$ letters $1$ before all $2m - 1$ letters $0$ and is Yamanouchi since $m + 1 \le 2m - 1$. In particular, at the boundary triple $d = (m, 1, 0)$ ($a = (0, m - 1, m)$), all $m + 1$ ribbons of label $1$ still remain in head rows $\{1, 2\}$, accounting for the surplus $Y_n^{\mathsf{rowHead}} = m > m - 1 = c$.
+\end{itemize}
+
+\emph{Step 4: Exact quadratic count $Y_n^{\mathsf{rowTail}} = \lfloor m(m + 7)/6 \rfloor - (1 - \varepsilon)$.} Under $\mathsf{rowTail}$, rows are read in the order $i_t = 2$, then $i_t = 1$, then $i_t = 0$, and within each row in strictly increasing order of $j_t = (k - 1)n - 2 + i + i_t$. First observe that \emph{every single $1$-ribbon} has $i_t = 2$: for $i \in \{0, 1, 2\}$ and $k \le m$, every $j < i$ has $v_j \ge m \ge k$ and every $j > i$ has $v_j = m \ge k - 1$; and when $\varepsilon = 1$, $(0, m + 1)$ has $v_1 = v_2 = m \ge (m + 1) - 1$, so $i_t(0, m + 1) = 2$ as well. Hence all $m + 1$ ribbons of label $1$ sit in row $i_t = 2$ at columns $j_t(i, k) = (k - 1)n + i$, while a $0$-ribbon $(i, k)$ ($1 \le k \le a_i$) has $i_t(i, k) = 2$ if and only if
+\[
+k \le a_j \text{ for all } j < i \qquad \text{and} \qquad k \le a_j + 1 \text{ for all } j > i,
+\]
+and otherwise has $i_t(i, k) \in \{0, 1\}$, placing it strictly to the right of every $1$-ribbon. Define the row-$2$ threshold on each runner $i$ by
+\[
+L_0 = \min(a_0, a_1 + 1, a_2 + 1), \qquad L_1 = \min(a_0, a_1, a_2 + 1), \qquad L_2 = \min(a_0, a_1, a_2).
+\]
+
+The $0$-ribbons with $i_t = 2$ are precisely $(i, k)$ with $1 \le k \le L_i$ (numbering $L_0 + L_1 + L_2$), and because $L_2 \le L_1 \le L_0 \le L_2 + 1$ and $L_i \le a_i$, every such $0$-ribbon has column $(k - 1)n + i$ strictly smaller than the column $(k' - 1)n + i'$ of every $1$-ribbon $(i', k')$ ($k' > a_{i'}$). Meanwhile every remaining $0$-ribbon $(i, k)$ ($L_i < k \le a_i$) has $i_t(i, k) \in \{0, 1\}$ and appears strictly after all $1$-ribbons. Hence the reading word $w_{\mathsf{rowTail}}(T_d)$ collapses identically to the three-block word
+\[
+w_{\mathsf{rowTail}}(T_d) = 0^{L_0 + L_1 + L_2} \, 1^{m + 1} \, 0^{(a_0 + a_1 + a_2) - (L_0 + L_1 + L_2)}.
+\]
+
+Such a word is Yamanouchi if and only if the number of $0$'s in the trailing block is at least $m + 1$:
+\[
+(a_0 + a_1 + a_2) - (L_0 + L_1 + L_2) \ge m + 1 \iff L_0 + L_1 + L_2 \le m - 2 + \varepsilon,
+\]
+since $a_0 + a_1 + a_2 = 2m - 1 + \varepsilon$. Now write the sum $L_0 + L_1 + L_2$ directly as a single base-3 threshold: let $q \in \mathbb{N}$ be the unique integer such that $L_0 + L_1 + L_2$ splits as
+\begin{itemize}
+\item $3 a_0$ if $a_0 \le a_1$ and $a_0 \le a_2$ (minimum achieved at $a_0$);
+\item $3 a_1 + 1$ if $a_1 < a_0$ and $a_1 \le a_2$ (first strict minimum at $a_1$, so $L_0 = a_1 + 1, L_1 = L_2 = a_1$);
+\item $3 a_2 + 2$ if $a_2 < a_0$ and $a_2 < a_1$ (unique strict minimum at $a_2$, so $L_0 = L_1 = a_2 + 1, L_2 = a_2$).
+\end{itemize}
+
+Comparing with $M = m - 2 + \varepsilon$ gives the exact coordinatewise criterion
+\[
+L_0 + L_1 + L_2 \le M \iff (3 a_0 \le M) \lor (3 a_1 + 1 \le M) \lor (3 a_2 + 2 \le M).
+\]
+
+Setting the three exact integer cutoffs
+\[
+B_0 = \lfloor (M + 3)/3 \rfloor, \qquad B_1 = \lfloor (M + 2)/3 \rfloor, \qquad B_2 = \lfloor (M + 1)/3 \rfloor,
+\]
+which satisfy $B_0 + B_1 + B_2 = M + 1 = m - 1 + \varepsilon$ for every $M \ge 0$, the disjunction becomes $(a_0 < B_0) \lor (a_1 < B_1) \lor (a_2 < B_2)$. Moreover, these three events are pairwise disjoint on $\mathcal{T}_{m, \varepsilon}$: for any distinct $i, j$ with complementary index $k$, if $a_i \le B_i - 1$ and $a_j \le B_j - 1$, then $a_0 + a_1 + a_2 \le B_i + B_j - 2 + v_k \le 2m - 2 + \varepsilon < 2m - 1 + \varepsilon$, impossible. Summing the three disjoint triangular slices gives the exact count in both cases:
+\begin{itemize}
+\item For $\varepsilon = 1$ ($M = m - 1$, $B_0 = \lfloor (m + 2)/3 \rfloor$, $B_1 = \lfloor (m + 1)/3 \rfloor$, $B_2 = \lfloor m/3 \rfloor$):
+\begin{itemize}
+\item $0 \le a_0 < B_0$: for each $a_0$, $a_1 + a_2 = 2m - a_0$ with $a_1, a_2 \le m$ has $a_0 + 1$ solutions, totaling $B_0(B_0 + 1)/2$;
+\item $0 \le a_1 < B_1$: for each $a_1$, $a_0 + a_2 = 2m - a_1$ with $a_0 \le m + 1, a_2 \le m$ has $a_1 + 2$ solutions, totaling $B_1(B_1 + 3)/2$;
+\item $0 \le a_2 < B_2$: similarly $a_2 + 2$ solutions each, totaling $B_2(B_2 + 3)/2$.
+\end{itemize}
+
+  Checking the three residue classes $m = 3q + 1, 3q + 2, 3q + 3$ ($q \ge 0$) gives:
+\begin{itemize}
+\item $m = 3q + 1$: $B = (q + 1, q, q)$, sum $= \frac{(q + 1)(q + 2)}{2} + q(q + 3) = \frac{3q^2 + 9q + 2}{2} = \left\lfloor \frac{(3q + 1)(3q + 8)}{6} \right\rfloor$ (since $(3q + 1)(3q + 8) = 9q^2 + 27q + 8 = 3(3q^2 + 9q + 2) + 2$);
+\item $m = 3q + 2$: $B = (q + 1, q + 1, q)$, sum $= \frac{(q + 1)(q + 2)}{2} + \frac{(q + 1)(q + 4)}{2} + \frac{q(q + 3)}{2} = \frac{3q^2 + 11q + 6}{2} = \frac{(3q + 2)(3q + 9)}{6}$;
+\item $m = 3q + 3$: $B = (q + 1, q + 1, q + 1)$, sum $= \frac{(q + 1)(q + 2)}{2} + (q + 1)(q + 4) = \frac{3q^2 + 13q + 10}{2} = \frac{(3q + 3)(3q + 10)}{6}$.
+\end{itemize}
+
+  In all three residue classes, $Y_n^{\mathsf{rowTail}}(\lambda_{n, m}, (2m, m + 1)) = \lfloor m(m + 7)/6 \rfloor$.
+\item For $\varepsilon = 0$ ($m \ge 2$, $M = m - 2$, $B_0 = \lfloor (m + 1)/3 \rfloor$, $B_1 = \lfloor m/3 \rfloor$, $B_2 = \lfloor (m - 1)/3 \rfloor$): for each $i \in \{0, 1, 2\}$ and each $0 \le a_i < B_i$, $a_j + a_k = 2m - 1 - a_i$ with $a_j, a_k \le m$ has $a_i + 2$ solutions, giving
+\[
+Y_n^{\mathsf{rowTail}}(\mu_{n, m}, (2m - 1, m + 1)) = \sum_{i=0}^{2} \frac{B_i(B_i + 3)}{2} = \sum_{i=0}^{2} \left(\frac{(B_i + 2)(B_i + 1)}{2} - 1\right).
+\]
+
+  Checking $m = 3q + 1$ ($q \ge 1$), $3q + 2$ ($q \ge 0$), and $3q + 3$ ($q \ge 0$) gives respectively $\frac{3q^2 + 9q}{2} = \lfloor (3q + 1)(3q + 8)/6 \rfloor - 1$, $\frac{3q^2 + 11q + 4}{2} = (3q + 2)(3q + 9)/6 - 1$, and $\frac{3q^2 + 13q + 8}{2} = (3q + 3)(3q + 10)/6 - 1$. In every case, $Y_n^{\mathsf{rowTail}}(\mu_{n, m}, (2m - 1, m + 1)) = \lfloor m(m + 7)/6 \rfloor - 1$.
+\end{itemize}
+
+Finally, for every $m \ge 2$, $\lfloor m(m + 7)/6 \rfloor - 1 > m - 1$: at $m = 2$, $2 > 1$; at $m = 3$, $4 > 2$; and for $m \ge 4$, $m(m + 7) = 6m + m(m + 1) \ge 6m + 20 > 6(m + 1)$. Hence on the single shape $\mu_{n, m} = (m n, m n, m n)$ at $\tilde{\gamma}_m = (2m - 1, m + 1)$, none of $(0, 0, 0, m, \lfloor m(m + 7)/6 \rfloor - 1)$ equals $c = m - 1$. This completes the proof of Theorem~1.4 and the $\lambda_n = \lambda_{n, 1}$ half of Theorem~1.3(2).
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact Schur-product multiplicities and Yamanouchi $n$-ribbon tableau counts (independent of $n \ge 3$) for the rectangle family $\mu_{n, m} = (m n, m n, m n)$ at $\tilde{\gamma}_m = (2m - 1, m + 1)$ (left, $m \ge 2$) and the extinction family $\lambda_{n, m} = ((m + 1)n - 2, m n + 1, m n + 1)$ at $\gamma_m = (2m, m + 1)$ (right, $m \ge 1$; note $Y_n^{\mathsf{colTail}} = Y_n^{\mathsf{colHead}} = Y_n^{\mathsf{diag}} = 0$ for both families and all $m$). Notice how $Y_n^{\mathsf{rowTail}}(\mu_{n, m}) = \lfloor m(m + 7)/6 \rfloor - 1$ mimics the linear function $2(m - 1)$ for $m = 2, 3, 4$ ($2, 4, 6$) before breaking upward to $9, 12, 15, 19, 23, 27, \dots$ starting at $m = 5$, and likewise $Y_n^{\mathsf{rowTail}}(\lambda_{n, m}) = \lfloor m(m + 7)/6 \rfloor$ mimics $2m - 1$ for $m = 1, 2, 3, 4$ ($1, 3, 5, 7$) before breaking upward to $10, 13, 16, 20, 24, 28, \dots$ at $m = 5$.}
+\scriptsize
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{@{}cccccccccccc@{}}
+\toprule
+ & \multicolumn{6}{c}{Rectangle $\mu_{n, m} = (m n, m n, m n)$} & \multicolumn{5}{c}{Extinction shape $\lambda_{n, m}$ ($Y_n^{\mathsf{cT,cH,dg}} = 0$)} \\
+\cmidrule(lr){2-7}\cmidrule(l){8-12}
+$m$ & $\tilde{\gamma}_m$ & $c$ & $Y_n^{\mathsf{cT,cH,dg}}$ & $Y_n^{\mathsf{rH}}$ & $Y_n^{\mathsf{rT}}$ & $\lvert\mathrm{SSRT}_n\rvert$ & $\gamma_m$ & $c$ & $Y_n^{\mathsf{rH}}$ & $Y_n^{\mathsf{rT}}$ & $\lvert\mathrm{SSRT}_n\rvert$ \\
+\midrule
+$1$ & --- & --- & --- & --- & --- & --- & $(2, 2)$ & $1$ & $1$ & $1$ & $4$ \\
+$2$ & $(3, 3)$ & $1$ & $0$ & $2$ & $2$ & $7$ & $(4, 3)$ & $2$ & $2$ & $3$ & $8$ \\
+$3$ & $(5, 4)$ & $2$ & $0$ & $3$ & $4$ & $12$ & $(6, 4)$ & $3$ & $3$ & $5$ & $13$ \\
+$4$ & $(7, 5)$ & $3$ & $0$ & $4$ & $6$ & $18$ & $(8, 5)$ & $4$ & $4$ & $7$ & $19$ \\
+$5$ & $(9, 6)$ & $4$ & $0$ & $5$ & $9$ & $25$ & $(10, 6)$ & $5$ & $5$ & $10$ & $26$ \\
+$6$ & $(11, 7)$ & $5$ & $0$ & $6$ & $12$ & $33$ & $(12, 7)$ & $6$ & $6$ & $13$ & $34$ \\
+$7$ & $(13, 8)$ & $6$ & $0$ & $7$ & $15$ & $42$ & $(14, 8)$ & $7$ & $7$ & $16$ & $43$ \\
+$8$ & $(15, 9)$ & $7$ & $0$ & $8$ & $19$ & $52$ & $(16, 9)$ & $8$ & $8$ & $20$ & $53$ \\
+$9$ & $(17, 10)$ & $8$ & $0$ & $9$ & $23$ & $63$ & $(18, 10)$ & $9$ & $9$ & $24$ & $64$ \\
+$10$ & $(19, 11)$ & $9$ & $0$ & $10$ & $27$ & $75$ & $(20, 11)$ & $10$ & $10$ & $28$ & $76$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Domino Counterexample, Conjugate Family, and Complete Classification}
+
+\subsection{Failure of Row and Diagonal Readings for Domino Tableaux ($n = 2$)}
+
+\begin{proposition}[Domino counterexample for $\mathsf{rowHead}$, $\mathsf{rowTail}$, and $\mathsf{diag}$] % Proposition 5.1
+For $n = 2$, the partition $\lambda = (4, 4, 4)$ of weight $12$ has empty $2$-core and $2$-quotient $\lambda^{(0)} = (2)$, $\lambda^{(1)} = (2, 2)$. At $\gamma = (3, 3)$, we have $c_{(2), (2, 2)}^{(3, 3)} = 0$, $|\mathrm{SSRT}_2((4, 4, 4), (3, 3))| = 1$, $Y_2^{\mathsf{colTail}} = Y_2^{\mathsf{colHead}} = 0$, and $Y_2^{\mathsf{rowHead}} = Y_2^{\mathsf{rowTail}} = Y_2^{\mathsf{diag}} = 1$. Hence for every $n \ge 1$ and $\mathsf{M} \in \{\mathsf{rowHead}, \mathsf{rowTail}, \mathsf{diag}\}$, $\mathcal{U}(\mathsf{M}, n)$ holds if and only if $n = 1$.
+\end{proposition}
+
+\begin{proof}
+Here $L(\lambda) = (\lfloor 3/2 \rfloor + 1) \cdot 2 = 4$ and $B_4((4, 4, 4)) = \{7, 6, 5, 0\}$, so $Q_{2, 4}(\lambda; 0) = \{0, 3\} = B_2((2))$ and $Q_{2, 4}(\lambda; 1) = \{2, 3\} = B_2((2, 2))$. By Proposition~4.1, multiplying $s_{(2, 2)}$ by $s_{(2)}$ sums over partitions $\nu \supseteq (2, 2)$ such that $\nu / (2, 2)$ is a horizontal $2$-strip, which are $(4, 2)$, $(3, 2, 1)$, and $(2, 2, 2)$: for $\gamma = (3, 3)$, adding a box to both row $0$ and row $1$ violates $\nu_1 \le \mu_0 = 2$, so $c_{(2), (2, 2)}^{(3, 3)} = 0$ by Proposition~2.1.
+
+By Theorem~2.3(1)--(2), an element of $\mathrm{SSRT}_2((4, 4, 4), (3, 3))$ corresponds to a pair of single-row subpartitions $\tau^{(0)} \subseteq (2)$ and $\tau^{(1)} \subseteq (2, 2)$ with $|\tau^{(0)}| + |\tau^{(1)}| = 3$ such that $(2, 2) / \tau^{(1)}$ is a horizontal strip. The latter forces $\tau^{(1)}_0 \ge \lambda^{(1)}_1 = 2$, so $\tau^{(1)} = (2)$ and therefore $\tau^{(0)} = (1)$. The unique intermediate partition is $\sigma^{(1)} = (4, 2)$ (with $B_4((4, 2)) = \{7, 4, 1, 0\}$, $Q_0 = \{0, 2\} = B_2((1))$, $Q_1 = \{0, 3\} = B_2((2))$), producing the unique semistandard domino tableau $T_0 \in \mathrm{SSRT}_2((4, 4, 4), (3, 3))$ whose six dominoes (with $1$-indexed labels $1, 2$ for readability) are:
+\begin{itemize}
+\item Label $1$ (layer $0$, tiling $(4, 2)$): $R_1 = \{(0, 0), (1, 0)\}$ with $h = (0, 0)$, $t = (1, 0)$, $j_h - i_h = 0$; $R_2 = \{(0, 1), (1, 1)\}$ with $h = (0, 1)$, $t = (1, 1)$, $j_h - i_h = 1$; $R_3 = \{(0, 2), (0, 3)\}$ with $h = (0, 3)$, $t = (0, 2)$, $j_h - i_h = 3$.
+\item Label $2$ (layer $1$, tiling $(4, 4, 4) / (4, 2)$): $R_4 = \{(2, 0), (2, 1)\}$ with $h = (2, 1)$, $t = (2, 0)$, $j_h - i_h = -1$; $R_5 = \{(1, 2), (2, 2)\}$ with $h = (1, 2)$, $t = (2, 2)$, $j_h - i_h = 1$; $R_6 = \{(1, 3), (2, 3)\}$ with $h = (1, 3)$, $t = (2, 3)$, $j_h - i_h = 2$.
+
+Sorting these six dominoes under each of the five reading orders gives (in $1$-indexed letters):
+\item $w_{\mathsf{colTail}}(T_0) = 211212$ (order $R_4, R_1, R_2, R_5, R_3, R_6$): not Yamanouchi, as the length-$1$ suffix $2$ fails.
+\item $w_{\mathsf{colHead}}(T_0) = 121221$ (order $R_1, R_4, R_2, R_5, R_6, R_3$): not Yamanouchi, as the length-$3$ suffix $221$ has two $2$'s and one $1$.
+\item $w_{\mathsf{rowHead}}(T_0) = 222111$ (order $R_4, R_5, R_6, R_1, R_2, R_3$): Yamanouchi.
+\item $w_{\mathsf{rowTail}}(T_0) = 222111$ (order $R_4, R_5, R_6, R_1, R_2, R_3$): Yamanouchi.
+\item $w_{\mathsf{diag}}(T_0) = 212121$ (order $R_4, R_1, R_5, R_2, R_6, R_3$, where on content $1$ the tie $R_5$ versus $R_2$ places $R_5$ with $i_h = 1$ before $R_2$ with $i_h = 0$): Yamanouchi, as its suffixes of lengths $1, \dots, 6$ have $(\# 1 - \# 2) = 1, 0, 1, 0, 1, 0 \ge 0$.
+\end{itemize}
+
+Thus $Y_2^{\mathsf{colTail}} = Y_2^{\mathsf{colHead}} = 0 = c_{(2), (2, 2)}^{(3, 3)}$ (consistent with Carre and Leclerc~\cite{ref1}), whereas $Y_2^{\mathsf{rowHead}} = Y_2^{\mathsf{rowTail}} = Y_2^{\mathsf{diag}} = 1 \ne 0$. Notice also the exact sharpness of Theorem~3.3 here: merely upgrading the second runner of $((2), (2))$ to the two-row shape $(2, 2)$ breaks all three non-column readings at $n = 2$ (and weight $12$ is optimal, as no failure occurs for $|\lambda| \le 10$ at $n = 2$). Combining $n = 2$ above, all $n \ge 3$ from Theorem~1.3(2), and the positive $n = 1$ case from Proposition~3.1(1) yields $\mathcal{U}(\mathsf{M}, n) \iff n = 1$ for every $\mathsf{M} \in \{\mathsf{rowHead}, \mathsf{rowTail}, \mathsf{diag}\}$.
+\end{proof}
+
+\subsection{The Conjugate Minimal-Weight Counterexample $\lambda_n'$ for All $n \ge 3$}
+
+\begin{proposition}[Conjugate weight-$4n$ counterexample for all $n \ge 3$] % Proposition 5.2
+For every $n \ge 3$, let $\lambda_n' = (3^{n+1}, 1^{n-3})$ be the conjugate of $\lambda_n = (2n - 2, n + 1, n + 1)$, of weight $4n$. Then $\lambda_n'$ has empty $n$-core and $n$-quotient $(\lambda_n')^{(0)} = (1)$, $(\lambda_n')^{(1)} = (1)$, $(\lambda_n')^{(2)} = (1, 1)$, and $(\lambda_n')^{(r)} = \varnothing$ for $3 \le r < n$. At $\gamma = (2, 2)$, one has $c_{(\lambda_n')^{\star}}^{(2, 2)} = 1$, $|\mathrm{SSRT}_n(\lambda_n', (2, 2))| = 2$, $Y_n^{\mathsf{colTail}} = Y_n^{\mathsf{colHead}} = 1$, and $Y_n^{\mathsf{rowHead}} = Y_n^{\mathsf{rowTail}} = Y_n^{\mathsf{diag}} = 2$.
+\end{proposition}
+
+\begin{proof}
+Since $\ell(\lambda_n') = 2n - 2 < 2n$ (with $\lfloor (2n - 2)/n \rfloor = 1$ for all $n \ge 3$), the canonical abacus length is $L(\lambda_n') = 2n$, and direct evaluation of $\lambda'_{n, i} + 2n - 1 - i$ for $0 \le i < n + 1$ ($\lambda'_{n, i} = 3$), $n + 1 \le i < 2n - 2$ ($\lambda'_{n, i} = 1$), and $i \in \{2n - 2, 2n - 1\}$ ($\lambda'_{n, i} = 0$) gives
+\[
+B_{2n}(\lambda_n') = \{2n + 2, \, 2n + 1, \, 2n, \, n + 2, \, 1, \, 0\} \cup \{r : 3 \le r < n\} \cup \{n + r : 3 \le r < n\}.
+\]
+
+Reducing modulo $n$ yields $Q_{n, 2n}(\lambda_n'; 0) = \{0, 2\} = B_2((1))$, $Q_{n, 2n}(\lambda_n'; 1) = \{0, 2\} = B_2((1))$, $Q_{n, 2n}(\lambda_n'; 2) = \{1, 2\} = B_2((1, 1))$, and $Q_{n, 2n}(\lambda_n'; r) = \{0, 1\} = B_2(\varnothing)$ for $3 \le r < n$. Expanding $s_{(1)} s_{(1)} s_{(1, 1)} = s_{(1, 1)} s_{(1)} s_{(1)}$ by two applications of Proposition~4.1 gives $s_{(1, 1)} s_{(1)} = s_{(2, 1)} + s_{(1, 1, 1)}$ and then
+\[
+[s_{(2, 2)}] \bigl((s_{(2, 1)} + s_{(1, 1, 1)}) s_{(1)}\bigr) = 1 + 0 = 1,
+\]
+so $c_{(\lambda_n')^{\star}}^{(2, 2)} = 1$ by Proposition~2.1.
+
+By Theorem~2.3(1)--(2), a tableau $T \in \mathrm{SSRT}_n(\lambda_n', (2, 2))$ is uniquely specified by its intermediate $n$-quotient $\tau^{\star}$ of total size $2$ with each $\tau^{(r)}$ a single row and $(\lambda_n')^{(r)} / \tau^{(r)}$ a horizontal strip. For $r = 2$, $(1, 1) / \tau^{(2)}$ being a horizontal strip forces $\tau^{(2)}_0 \ge 1$, so $\tau^{(2)} = (1)$; the remaining single box goes either to $r = 0$ or to $r = 1$, yielding exactly \emph{two} tableaux $T_A$ and $T_B$ (with $B_{2n}(\sigma_A)$ replacing $\{n, n + 2\}$ by $\{2n, 2n + 2\}$ and $B_{2n}(\sigma_B)$ replacing $\{n + 1, n + 2\}$ by $\{2n + 1, 2n + 2\}$):
+\begin{enumerate}
+\item \emph{Tableau $T_A$} ($\tau_A^{\star} = ((1), \varnothing, (1), \varnothing, \dots)$, intermediate shape $\sigma_A = (3, 2, 1^{n-2})$):
+\begin{itemize}
+\item Label $1$ ribbons (sliding $n \mapsto 2n$ and $n + 2 \mapsto 2n + 2$): vertical first-column $n$-ribbon $A_1 = \{(i, 0) : 0 \le i < n\}$ with $h(A_1) = (0, 0)$, $t(A_1) = (n - 1, 0)$, content $0$; and top-right hook $A_2 = \{(0, 1), (0, 2)\} \cup \{(i, 1) : 1 \le i \le n - 2\}$ with $h(A_2) = (0, 2)$, $t(A_2) = (n - 2, 1)$, content $2$.
+\item Label $2$ ribbons (sliding $2 \mapsto n + 2$ and $n + 1 \mapsto 2n + 1$): lower-left hook $A_3 = \{(n - 1, 1), (n, 1)\} \cup \{(i, 0) : n \le i \le 2n - 3\}$ with $h(A_3) = (n - 1, 1)$, $t(A_3) = (2n - 3, 0)$, content $2 - n \le -1$; and vertical third-column $n$-ribbon $A_4 = \{(i, 2) : 1 \le i \le n\}$ with $h(A_4) = (1, 2)$, $t(A_4) = (n, 2)$, content $1$.
+\item Five reading words (in $1$-indexed letters, identical for every $n \ge 3$):
+\item $w_{\mathsf{colTail}}(T_A) = 2112$ ($A_3, A_1, A_2, A_4$): not Yamanouchi;
+\item $w_{\mathsf{colHead}}(T_A) = 1221$ ($A_1, A_3, A_4, A_2$, since $j_h = 0, 1, 2, 2$ with $i_h(A_4) = 1 > 0 = i_h(A_2)$): not Yamanouchi;
+\item $w_{\mathsf{rowHead}}(T_A) = 2211$ ($A_3, A_4, A_1, A_2$, since $i_h = n - 1 > 1 > 0 = 0$): Yamanouchi;
+\item $w_{\mathsf{rowTail}}(T_A) = 2211$ ($A_3, A_4, A_1, A_2$, since $i_t = 2n - 3 \ge n > n - 1 > n - 2$): Yamanouchi;
+\item $w_{\mathsf{diag}}(T_A) = 2121$ ($A_3, A_1, A_4, A_2$, since contents are $2 - n \le -1 < 0 < 1 < 2$): Yamanouchi.
+\end{itemize}
+\item \emph{Tableau $T_B$} ($\tau_B^{\star} = (\varnothing, (1), (1), \varnothing, \dots)$, intermediate shape $\sigma_B = (3, 3, 2^{n-3})$):
+\begin{itemize}
+\item Label $1$ ribbons (sliding $n + 1 \mapsto 2n + 1$ and $n + 2 \mapsto 2n + 2$): $B_1$ with $h(B_1) = (0, 1)$, $t(B_1) = (n - 2, 0)$, content $1$; and $B_2$ with $h(B_2) = (0, 2)$, $t(B_2) = (n - 2, 1)$, content $2$.
+\item Label $2$ ribbons (sliding $2 \mapsto n + 2$ and $n \mapsto 2n$): $B_3$ with $h(B_3) = (n - 1, 1)$, $t(B_3) = (2n - 3, 0)$, content $2 - n \le -1$; and $B_4$ with $h(B_4) = (n - 1, 2)$, $t(B_4) = (n, 1)$, content $3 - n \le 0$.
+\item Five reading words (identical for every $n \ge 3$):
+\item $w_{\mathsf{colTail}}(T_B) = 2121$ ($B_3, B_1, B_4, B_2$, since $t$ lies at $(2n - 3, 0), (n - 2, 0), (n, 1), (n - 2, 1)$): Yamanouchi;
+\item $w_{\mathsf{colHead}}(T_B) = 2121$ ($B_3, B_1, B_4, B_2$, since $h$ lies at $(n - 1, 1), (0, 1), (n - 1, 2), (0, 2)$): Yamanouchi;
+\item $w_{\mathsf{rowHead}}(T_B) = 2211$ ($B_3, B_4, B_1, B_2$, since $i_h = n - 1, n - 1, 0, 0$): Yamanouchi;
+\item $w_{\mathsf{rowTail}}(T_B) = 2211$ ($B_3, B_4, B_1, B_2$, since $i_t = 2n - 3 \ge n > n - 2 = n - 2$): Yamanouchi;
+\item $w_{\mathsf{diag}}(T_B) = 2211$ ($B_3, B_4, B_1, B_2$, since contents are $2 - n < 3 - n \le 0 < 1 < 2$): Yamanouchi.
+\end{itemize}
+\end{enumerate}
+
+Hence $(Y_n^{\mathsf{colTail}}, Y_n^{\mathsf{colHead}}, Y_n^{\mathsf{rowHead}}, Y_n^{\mathsf{rowTail}}, Y_n^{\mathsf{diag}})(\lambda_n', (2, 2)) = (1, 1, 2, 2, 2)$, contrasting with $c = 1$. Combined with Corollary~3.2 (giving universal validity for $|\lambda| < 4n$, as $n \mid |\lambda|$ forces $|\lambda| \le 3n$) and the dual shape $\lambda_n = \lambda_{n, 1}$ of Section~4.3 (where $\mathsf{colTail}$, $\mathsf{colHead}$, and $\mathsf{diag}$ fail at $|\lambda_n| = 4n$ with count $0 \ne 1$), every reading order $\mathsf{M}$ fails at the sharp minimal weight $4n$ for every $n \ge 3$. Specializing $\mathsf{M} = \mathsf{colTail}$ and $n = 3$ refutes MathOverflow Question~414606~\cite{ref2}.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete census of the minimal-weight $n = 3$ dual counterexamples $\lambda_3 = (4, 4, 4)$ ($3$-quotient $((2), (1), (1))$, $c = 1$, $|\mathrm{SSRT}_3| = 4$) and $\lambda_3' = (3, 3, 3, 3)$ ($3$-quotient $((1), (1), (1, 1))$, $c = 1$, $|\mathrm{SSRT}_3| = 2$) at content $\gamma = (2, 2)$, with $1$-indexed reading words across all five reading orders. At weight $|\lambda| = 12 = 4 \cdot 3$, across all $255$ pairs $(\lambda, \gamma)$ with empty $3$-core, $((4, 4, 4), (2, 2))$ is the \emph{unique} failure for $\mathsf{colTail}$ and $\mathsf{colHead}$, $((3, 3, 3, 3), (2, 2))$ is the \emph{unique} failure for $\mathsf{rowHead}$ and $\mathsf{rowTail}$, and the two together are the \emph{only} failures for $\mathsf{diag}$.}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}llllllll@{}}
+\toprule
+Shape & Tab. & Layer $1$ & $\mathsf{colTail}$ & $\mathsf{colHead}$ & $\mathsf{rowHead}$ & $\mathsf{rowTail}$ & $\mathsf{diag}$ \\
+\midrule
+$\lambda_3 = (4, 4, 4)$ & $T_1$ & $(2, 2, 2)$ & $1122$ (no) & $1122$ (no) & $1122$ (no) & $1122$ (no) & $1122$ (no) \\
+$\lambda_3 = (4, 4, 4)$ & $T_2$ & $(3, 2, 1)$ & $1212$ (no) & $1212$ (no) & $2112$ (no) & $1221$ (no) & $1212$ (no) \\
+$\lambda_3 = (4, 4, 4)$ & $T_3$ & $(4, 1, 1)$ & $1212$ (no) & $1221$ (no) & $2211$ (yes) & $1221$ (no) & $1221$ (no) \\
+$\lambda_3 = (4, 4, 4)$ & $T_4$ & $(3, 3)$ & $2112$ (no) & $1212$ (no) & $2112$ (no) & $2211$ (yes) & $2112$ (no) \\
+$\lambda_3' = (3, 3, 3, 3)$ & $T_A$ & $(3, 2, 1)$ & $2112$ (no) & $1221$ (no) & $2211$ (yes) & $2211$ (yes) & $2121$ (yes) \\
+$\lambda_3' = (3, 3, 3, 3)$ & $T_B$ & $(3, 3)$ & $2121$ (yes) & $2121$ (yes) & $2211$ (yes) & $2211$ (yes) & $2211$ (yes) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[Complete validity phase diagram across $n \ge 1$ and $\mathsf{M}$] % Remark 5.3
+Combining Theorems 1.2--1.4 with the classical $n = 2$ domino theorem of Carre and Leclerc~\cite{ref1} gives the complete truth table of $\mathcal{U}(\mathsf{M}, n)$ for every $n \ge 1$: for $\mathsf{M} \in \{\mathsf{rowHead}, \mathsf{rowTail}, \mathsf{diag}\}$, $\mathcal{U}(\mathsf{M}, n)$ holds if and only if $n = 1$ (formalized unconditionally in \texttt{row\_\allowbreak{}and\_\allowbreak{}diag\_\allowbreak{}universal\_\allowbreak{}iff\_\allowbreak{}eq\_\allowbreak{}one}); for $\mathsf{M} \in \{\mathsf{colTail}, \mathsf{colHead}\}$, $\mathcal{U}(\mathsf{M}, n)$ holds for $n = 1$ (Proposition~3.1(1)) and $n = 2$~\cite{ref1}, and fails for every $n \ge 3$ at the sharp minimal weight $|\lambda| = 4n$ (\texttt{sharp\_\allowbreak{}minimal\_\allowbreak{}failure\_\allowbreak{}weight\_\allowbreak{}all\_\allowbreak{}modes}), with complete extinction $Y_n^{\mathsf{M}} = 0$ against arbitrarily large $c = m \to \infty$ (\texttt{unbounded\_\allowbreak{}col\_\allowbreak{}extinction\_\allowbreak{}all\_\allowbreak{}ge\_\allowbreak{}three}).
+\end{remark}
+
+\section{Verification and Formalization in Lean 4}
+
+Every definition, intermediate lemma, and main theorem in this paper is formalized and mechanically checked in Lean 4 on top of Mathlib in the standalone module \texttt{Mathoverflow414606.lean} inside namespace \texttt{Mathoverflow414606}, relying strictly on the three standard foundational axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, with zero unproved goals, zero custom axioms, and zero boolean-reflection tactics. All auxiliary definitions and lemmas (including the full Schensted row-insertion and reverse-bumping Pieri bijection, the Abacus Head--Tail Separation Lemma, and the unified parametric three-runner count) are kept private, and all twenty-nine exported types and definitions are formulated directly without tactic terms on top of Mathlib's \texttt{YoungDiagram}, \texttt{SemistandardYoungTableau}, \texttt{MvPolynomial}, and \texttt{Nat.card}.
+
+The twenty-nine exported definitions and twenty exported theorems of \texttt{Mathoverflow414606.lean} appear in strictly ascending file order in Table~3.
+
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.95in}>{\raggedright\arraybackslash}p{2.70in}l@{}}
+\caption{Exported definitions and main theorems in \texttt{Mathoverflow414606.lean}.} \\
+\toprule
+Mathematical object or result & Lean 4 declaration & Line \\
+\midrule
+\endfirsthead
+\toprule
+Mathematical object or result & Lean 4 declaration & Line \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Grid edge adjacency & \texttt{AreAdjCells} & \texttt{\#L46} \\
+Connected $2 \times 2$-free $n$-ribbon & \texttt{IsRibbon} & \texttt{\#L51} \\
+Skew $n$-ribbon $\lambda / \mu$ & \texttt{IsSkewRibbon} & \texttt{\#L58} \\
+Ribbon head (northeast cell) & \texttt{IsRibbonHead} & \texttt{\#L62} \\
+Ribbon tail (southwest cell) & \texttt{IsRibbonTail} & \texttt{\#L66} \\
+Horizontal $n$-ribbon strip & \texttt{IsHorizRibbonStrip} & \texttt{\#L72} \\
+Ordinary horizontal strip & \texttt{IsOrdinaryHorizStrip} & \texttt{\#L86} \\
+Semistandard $n$-ribbon tableau & \texttt{RibbonTableau} & \texttt{\#L92} \\
+$N$-bounded $n$-ribbon tableau & \texttt{BoundedRibbonTableau} & \texttt{\#L102} \\
+Five reading orders $\mathsf{M}$ & \texttt{ReadingMode} & \texttt{\#L116} \\
+Reading precedence $\prec_{\mathsf{M}}$ & \texttt{ReadingPrecedes} & \texttt{\#L124} \\
+Suffix Yamanouchi word & \texttt{IsYamanouchiWord} & \texttt{\#L145} \\
+$\mathsf{M}$-Yamanouchi ribbon tableau & \texttt{IsModeYamanouchi} & \texttt{\#L150} \\
+Count $Y_n^{\mathsf{M}}(\lambda, \gamma)$ & \texttt{yamanouchiCard} & \texttt{\#L159} \\
+Canonical abacus length $L(\lambda)$ & \texttt{abacusLen} & \texttt{\#L163} \\
+Padded first-column $\beta$-set & \texttt{betaSet} & \texttt{\#L167} \\
+Residue-runner quotient set & \texttt{runnerQuotSet} & \texttt{\#L172} \\
+Empty $n$-core predicate & \texttt{HasEmptyNCore} & \texttt{\#L176} \\
+$n$-quotient predicate & \texttt{IsNQuotient} & \texttt{\#L181} \\
+Schur polynomial $s_{\mu}(x_0, \dots, x_{N-1})$ & \texttt{schurPoly} & \texttt{\#L190} \\
+Ribbon generating polynomial & \texttt{ribbonGenPoly} & \texttt{\#L195} \\
+Schur-product expansion & \texttt{IsSchurProductExpansion} & \texttt{\#L202} \\
+Universal rule $\mathcal{U}(\mathsf{M}, n)$ & \texttt{UniversalYamanouchiRule} & \texttt{\#L210} \\
+Rectangle partition $(c^r)$ & \texttt{rectDiagram} & \texttt{\#L219} \\
+Two-row partition $(a, b)$ & \texttt{twoRowDiagram} & \texttt{\#L227} \\
+Three-row partition $(a, b, c)$ & \texttt{threeRowDiagram} & \texttt{\#L231} \\
+Minimal weight-$4n$ shape $\lambda_n$ & \texttt{minColShape} & \texttt{\#L237} \\
+Conjugate weight-$4n$ shape $\lambda_n'$ & \texttt{minRowShape} & \texttt{\#L243} \\
+Extinction shape $\lambda_{n, m}$ & \texttt{extinctionShape} & \texttt{\#L250} \\
+Uniqueness of Schur expansions (Prop.~2.1) & \texttt{schur\_\allowbreak{}expansion\_\allowbreak{}unique} & \texttt{\#L505} \\
+Abacus empty-core characterization (Prop.~2.2) & \texttt{nakayama\_\allowbreak{}abacus\_\allowbreak{}core\_\allowbreak{}quotient} & \texttt{\#L1115} \\
+Empty-core $n$-quotient bijection (Prop.~2.2) & \texttt{empty\_\allowbreak{}core\_\allowbreak{}quotient\_\allowbreak{}bijection} & \texttt{\#L1190} \\
+Canonical strip uniqueness (Thm.~2.3(1)) & \texttt{horiz\_\allowbreak{}ribbon\_\allowbreak{}strip\_\allowbreak{}unique\_\allowbreak{}and\_\allowbreak{}top\_\allowbreak{}boundary} & \texttt{\#L1390} \\
+Stanton--White strip criterion (Thm.~2.3(2)) & \texttt{stanton\_\allowbreak{}white\_\allowbreak{}horiz\_\allowbreak{}strip\_\allowbreak{}iff} & \texttt{\#L1568} \\
+Stanton--White Schur product (Thm.~2.3(3)) & \texttt{stanton\_\allowbreak{}white\_\allowbreak{}schur\_\allowbreak{}product} & \texttt{\#L1792} \\
+Single active runner (Thm.~1.2(1)) & \texttt{yamanouchi\_\allowbreak{}length\_\allowbreak{}one\_\allowbreak{}eq} & \texttt{\#L2572} \\
+Single-row content $(k)$ (Thm.~1.2(2)) & \texttt{yamanouchi\_\allowbreak{}single\_\allowbreak{}row\_\allowbreak{}eq} & \texttt{\#L2633} \\
+Submaximal hook $(k - 1, 1)$ (Thm.~1.2(3)) & \texttt{yamanouchi\_\allowbreak{}submax\_\allowbreak{}hook\_\allowbreak{}eq} & \texttt{\#L2997} \\
+Single-column content $(1^k)$ (Thm.~1.2(4)) & \texttt{yamanouchi\_\allowbreak{}single\_\allowbreak{}col\_\allowbreak{}eq} & \texttt{\#L4277} \\
+Small weight $\lvert \lambda \rvert \le 3n$ (Cor.~3.2) & \texttt{yamanouchi\_\allowbreak{}le\_\allowbreak{}three\_\allowbreak{}ribbons\_\allowbreak{}eq} & \texttt{\#L4325} \\
+Two single-row runners (Thm.~3.3) & \texttt{yamanouchi\_\allowbreak{}two\_\allowbreak{}one\_\allowbreak{}row\_\allowbreak{}runners\_\allowbreak{}eq} & \texttt{\#L6511} \\
+Domino $n = 2$ counterexample (Prop.~5.1) & \texttt{domino\_\allowbreak{}row\_\allowbreak{}and\_\allowbreak{}diag\_\allowbreak{}counterexample} & \texttt{\#L6927} \\
+Unbounded extinction on $\lambda_{n, m}$ (Thm.~1.4(1)) & \texttt{unbounded\_\allowbreak{}col\_\allowbreak{}extinction\_\allowbreak{}all\_\allowbreak{}ge\_\allowbreak{}three} & \texttt{\#L7035} \\
+Minimal weight-$4n$ column failure (Thm.~1.3(2)) & \texttt{minimal\_\allowbreak{}col\_\allowbreak{}counterexample\_\allowbreak{}all\_\allowbreak{}ge\_\allowbreak{}three} & \texttt{\#L7064} \\
+Minimal weight-$4n$ row failure (Prop.~5.2) & \texttt{minimal\_\allowbreak{}row\_\allowbreak{}counterexample\_\allowbreak{}all\_\allowbreak{}ge\_\allowbreak{}three} & \texttt{\#L7256} \\
+Row and diagonal iff $n = 1$ (Thm.~1.3(1)) & \texttt{row\_\allowbreak{}and\_\allowbreak{}diag\_\allowbreak{}universal\_\allowbreak{}iff\_\allowbreak{}eq\_\allowbreak{}one} & \texttt{\#L7407} \\
+Sharp minimal failure weight $4n$ (Thm.~1.3(3)) & \texttt{sharp\_\allowbreak{}minimal\_\allowbreak{}failure\_\allowbreak{}weight\_\allowbreak{}all\_\allowbreak{}modes} & \texttt{\#L7423} \\
+Simultaneous failure on $(m n)^3$ (Thm.~1.4(2)) & \texttt{rectangle\_\allowbreak{}simultaneous\_\allowbreak{}failure\_\allowbreak{}and\_\allowbreak{}overcount} & \texttt{\#L7458} \\
+Negative resolution of Question~414606 (Thm.~1.3(3)) & \texttt{mathoverflow\_\allowbreak{}414606\_\allowbreak{}disproof} & \texttt{\#L7492} \\
+\end{longtable}
+\end{center}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{ref1}
+C. Carre and B. Leclerc, \emph{Splitting the square of a Schur function into its symmetric and antisymmetric parts}, J. Algebraic Combin. \textbf{4} (1995), no. 3, 201--231, \url{https://doi.org/10.1023/A:1022475927626}.
+
+\bibitem{ref2}
+eti902, \emph{Yamanouchi ribbon tableaux}, MathOverflow Question~414606, January 25, 2022, \url{https://mathoverflow.net/questions/414606}.
+
+\bibitem{ref3}
+W. Fulton, \emph{Young Tableaux: With Applications to Representation Theory and Geometry}, London Math. Soc. Stud. Texts, vol. 35, Cambridge Univ. Press, Cambridge, 1997, \url{https://doi.org/10.1017/CBO9780511626241}.
+
+\bibitem{ref4}
+G. James and A. Kerber, \emph{The Representation Theory of the Symmetric Group}, Encyclopedia Math. Appl., vol. 16, Cambridge Univ. Press, Cambridge, 1984, \url{https://doi.org/10.1017/CBO9781107340732}.
+
+\bibitem{ref5}
+T. Lam, \emph{Ribbon tableaux and the Heisenberg algebra}, Math. Z. \textbf{250} (2005), no. 3, 685--710, \url{https://doi.org/10.1007/s00209-005-0771-3}.
+
+\bibitem{ref6}
+A. Lascoux, B. Leclerc, and J.-Y. Thibon, \emph{Ribbon tableaux, Hall--Littlewood functions, quantum affine algebras, and unipotent varieties}, J. Math. Phys. \textbf{38} (1997), no. 2, 1041--1068, \url{https://doi.org/10.1063/1.531807}.
+
+\bibitem{ref7}
+B. Leclerc and J.-Y. Thibon, \emph{Littlewood--Richardson coefficients and Kazhdan--Lusztig polynomials}, in \emph{Combinatorial Methods in Representation Theory} (Kyoto, 1998), Adv. Stud. Pure Math., vol. 28, Kinokuniya, Tokyo, 2000, pp. 155--220, \url{https://doi.org/10.2969/aspm/02810155}.
+
+\bibitem{ref8}
+D. E. Littlewood and A. R. Richardson, \emph{Group characters and algebra}, Philos. Trans. Roy. Soc. London Ser. A \textbf{233} (1934), 99--141, \url{https://doi.org/10.1098/rsta.1934.0015}.
+
+\bibitem{ref9}
+F. Maas-Gariepy and E. Tetreault, \emph{3-Plethysms of homogeneous and elementary symmetric functions}, preprint (2022), arXiv:2209.14942, \url{https://arxiv.org/abs/2209.14942}.
+
+\bibitem{ref10}
+T. Nakayama, \emph{On some modular properties of irreducible representations of a symmetric group, I}, Japan. J. Math. \textbf{17} (1940), 165--184, \url{https://doi.org/10.4099/jjm1924.17.0_165}.
+
+\bibitem{ref11}
+C. Schensted, \emph{Longest increasing and decreasing subsequences}, Canad. J. Math. \textbf{13} (1961), 179--191, \url{https://doi.org/10.4153/CJM-1961-015-3}.
+
+\bibitem{ref12}
+R. P. Stanley, \emph{Enumerative Combinatorics}, Vol. 2, Cambridge Stud. Adv. Math., vol. 62, Cambridge Univ. Press, Cambridge, 1999, \url{https://doi.org/10.1017/CBO9780511609589}.
+
+\bibitem{ref13}
+D. W. Stanton and D. E. White, \emph{A Schensted algorithm for rim hook tableaux}, J. Combin. Theory Ser. A \textbf{40} (1985), no. 2, 211--247, \url{https://doi.org/10.1016/0097-3165(85)90088-3}.
+
+\bibitem{ref14}
+M. A. A. van Leeuwen, \emph{Spin-preserving Knuth correspondences for ribbon tableaux}, Electron. J. Combin. \textbf{12} (2005), no. 1, Art. R10, 65 pp., \url{https://doi.org/10.37236/1907}.
+\end{thebibliography}
+
+\end{document}
